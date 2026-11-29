@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1433">
+<title>RAZH — Form Monitoring Paket</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#2563eb;--cyan:#06b6d4;--sky:#60a5fa;--navy:#0a1433;--navy2:#10246b;--ink:#0f1b3d;--muted:#5d6b8c;--line:#e0e8f8;--bg:#eef4ff;--ok:#12a150;--warn:#f59e0b;--bad:#e5484d;--red:var(--blue);--r:20px;--grad:linear-gradient(135deg,#2563eb,#06b6d4);--sh:0 10px 30px -12px rgba(37,99,235,.28);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}button{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes spin{to{transform:rotate(360deg)}}
+/* splash */
+#razhSplash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%,#1d4ed8 0,#0a1433 65%);color:#fff;animation:splashOut .4s ease 2.6s forwards}
+#razhSplash.razh-leave{opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+@keyframes splashOut{to{opacity:0;visibility:hidden;pointer-events:none}}
+.razh-particles i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#7dd3fc;box-shadow:0 0 12px 3px #38bdf8;animation:float 3s ease-in-out var(--d) infinite alternate}
+@keyframes float{to{transform:translateY(-18px);opacity:.35}}
+.razh-mark{width:92px;height:92px;border-radius:28px;background:var(--grad);display:grid;place-items:center;box-shadow:0 0 0 8px #ffffff14,0 0 60px #06b6d499;animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}.razh-mark svg{width:58px;height:58px}
+@keyframes pop{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+.razh-splash-brand{font-weight:800;letter-spacing:.14em;font-size:15px}.razh-splash-brand span{color:var(--cyan)}.razh-status{font-size:12px;color:#bcd0ff}
+.razh-loader{width:140px;height:4px;border-radius:9px;background:#ffffff22;overflow:hidden}.razh-loader i{display:block;height:100%;width:40%;background:var(--grad);border-radius:9px;animation:slide 1s ease-in-out infinite alternate}@keyframes slide{to{transform:translateX(150%)}}
+.razh-note{position:absolute;bottom:calc(22px + var(--safe-b));font-size:10px;letter-spacing:.12em;color:#8fa6e0}
+/* clock + header */
+#liveClock{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top,0px));background:#070e26ee;backdrop-filter:blur(10px);color:#fff;font-size:12px}#liveClock b{font-size:14px;font-variant-numeric:tabular-nums}.clock-zone{color:#7dd3fc;font-size:11px}
+header{position:relative;overflow:hidden;background:linear-gradient(140deg,var(--navy),var(--navy2) 60%,#0e7490);color:#fff;padding:26px 18px 74px}
+header::before,header::after{content:"";position:absolute;border-radius:50%;filter:blur(8px);pointer-events:none}header::before{width:240px;height:240px;right:-70px;top:-90px;background:radial-gradient(#06b6d466,transparent 70%)}header::after{width:200px;height:200px;left:-80px;bottom:-110px;background:radial-gradient(#2563eb88,transparent 70%)}
+.head,main{max-width:680px;margin:auto;position:relative}.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.06em;font-size:13px}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-size:20px;font-weight:900;box-shadow:0 6px 20px #06b6d455}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.12;margin:22px 0 8px;letter-spacing:-.02em}header p{margin:0;color:#c3d4ff;font-size:14px;max-width:46ch}
+main{padding:0 14px calc(120px + var(--safe-b));margin-top:-48px;display:flex;flex-direction:column;gap:16px}#homeDashboard{display:grid;gap:16px}
+/* tab visibility */
+#homeDashboard>section{display:none}[data-tab=home] #dashboardSummary,[data-tab=home] #homeWelcome,[data-tab=home] #dashboardRecentCard,[data-tab=monitoring] #historyCard,[data-tab=reminder] #reminderCard,[data-tab=more] #moreCard{display:block}
+[data-tab=home] #homeWelcome{order:-1}
+/* cards */
+.card,.guide-hero,.guide-featured,.guide-contact{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--sh);animation:rise .4s ease both}main section.card{margin-top:0!important}
+.kicker,.guide-kicker,.alert-kicker,.renewal-kicker{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.question{font-size:22px;line-height:1.25;margin:6px 0;font-weight:800;letter-spacing:-.01em}.sub{font-size:13.5px;color:var(--muted);margin:0 0 18px}.hint{font-size:12px;color:var(--muted);margin:8px 1px 0}.section-head{margin-bottom:6px}
+/* buttons */
+.btn,.renewal-primary,.renewal-secondary,.guide-primary-btn,.guide-inline-action{position:relative;border:0;border-radius:14px;min-height:50px;padding:12px 18px;font-weight:800;font-size:14.5px;cursor:pointer;transition:transform .15s,box-shadow .2s,filter .2s}
+.btn:active,.renewal-primary:active,.guide-primary-btn:active,.dashboard-stat:active,.history-item:active{transform:scale(.97)}
+.primary,.renewal-primary,.guide-primary-btn,.guide-inline-action{background:var(--grad);color:#fff;box-shadow:0 10px 22px -8px rgba(37,99,235,.6)}.primary:hover,.renewal-primary:hover{filter:brightness(1.08)}
+.secondary,.renewal-secondary{background:#eaf1ff;color:#1e40af}.btn:disabled,.renewal-primary:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.renewal-primary,.renewal-secondary,.guide-primary-btn,.guide-inline-action{width:100%;margin-top:10px;display:flex;justify-content:center;align-items:center;gap:8px}
+.actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.actions .primary{flex:1 1 180px}.actions .secondary{flex:1 1 110px}#review .actions .btn{flex:1 1 140px}
+.first-time-guide{display:grid;gap:10px}.first-time-guide-label{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.06em;display:flex;align-items:center;gap:8px}.first-time-guide-dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);animation:ping 1.8s infinite}@keyframes ping{70%{box-shadow:0 0 0 9px #06b6d400}0%{box-shadow:0 0 0 0 #06b6d488}}
+.first-time-cta{display:flex!important;justify-content:center;gap:10px;min-height:56px;font-size:16px}
+/* stats */
+.dashboard-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dashboard-stat{text-align:left;border:1px solid transparent;border-radius:18px;padding:14px;cursor:pointer;display:grid;gap:2px;transition:transform .2s,box-shadow .2s;--c:var(--blue);background:color-mix(in srgb,var(--c) 9%,#fff);color:var(--c)}
+.dashboard-stat:hover{transform:translateY(-3px);box-shadow:0 12px 24px -12px var(--c)}.dashboard-stat:nth-child(2){--c:var(--ok)}.dashboard-stat:nth-child(3){--c:#d97706}.dashboard-stat:nth-child(4){--c:var(--bad)}
+.dashboard-stat span{width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--c) 16%,#fff);display:grid;place-items:center;font-weight:900}.dashboard-stat strong{font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}.dashboard-stat small{font-size:11.5px;font-weight:700;opacity:.85}
+.dashboard-quick-actions{display:flex;gap:10px;margin-top:14px}.dashboard-quick-actions .btn{flex:1}
+.dashboard-recent-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.dashboard-recent-row:last-child{border:0}.dashboard-recent-row strong{display:block;font-size:14px;overflow-wrap:anywhere}.dashboard-recent-row small{color:var(--muted);font-size:12px}
+.dashboard-recent-id,.history-id-line code,.reminder-detail-order code{font:700 12px ui-monospace,Menlo,monospace;background:#e8f0ff;color:#1d4ed8;padding:6px 10px;border-radius:10px;overflow-wrap:anywhere}
+/* form */
+.progress-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}.progress-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:700;margin-bottom:9px}.track{height:9px;background:#e4ecfb;border-radius:20px;overflow:hidden}.bar{height:100%;width:0;background:var(--grad);border-radius:20px;transition:width .4s cubic-bezier(.3,.8,.3,1);box-shadow:0 0 12px #06b6d488}
+#fieldArea>.field{animation:rise .35s ease both}.field{margin:0 0 16px}label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+input,select,textarea{width:100%;height:54px;border:1.5px solid #cfdcf5;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;background:#f8fbff;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}textarea{height:auto}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px #2563eb22}input[type=checkbox]{height:20px;width:20px}
+.error{display:none;color:#a4262c;background:#fff1f1;border:1px solid #ffc9cc;border-left:4px solid var(--bad);border-radius:12px;padding:11px 13px;font-size:13px;font-weight:600;margin-top:12px;animation:rise .25s}
+.optional,.notice,.renewal-note,.guide-note,.more-disclaimer{border-radius:14px;padding:12px 14px;font-size:12.5px;margin-top:12px;background:#fff8e6;color:#7a5200;border:1px solid #fde9b0}.optional{background:#f1f6ff;border:1px dashed #b8cdf5;color:var(--muted)}
+#expiryCalculator{background:#effcf4!important;border:1px solid #c1ecd0!important;border-radius:14px!important}
+.intro-step-hint,.review-action-guide,.intro-bottom-hint{background:#eef5ff;border:1px solid #cfe0ff;border-radius:14px;padding:13px;font-size:13px;margin-bottom:14px}.intro-step-hint{display:flex;gap:10px;align-items:flex-start}.intro-step-hint-icon{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none}.intro-step-hint span:not(.intro-step-hint-icon){display:block;color:var(--muted)}
+.intro-bottom-hint{display:none}.intro-consent-label{background:#f4f8ff;border-radius:14px;padding:13px}
+.review-list{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(#fff,#f8fbff)}.review-row{display:flex;justify-content:space-between;gap:16px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13.5px}.review-row:last-child{border:0}.review-row span:first-child{color:var(--muted)}.review-row strong{text-align:right;overflow-wrap:anywhere}.review-row:first-child{background:#e8f0ff}.review-row:first-child strong{color:var(--blue);font-family:ui-monospace,monospace}
+.preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1b3d;color:#cfe0ff;border-radius:14px;padding:14px;font:12px/1.65 ui-monospace,monospace;margin-top:14px;max-height:260px;overflow:auto}
+.review-action-guide ol{margin:8px 0;padding-left:18px}.review-action-guide-heading{font-weight:800}
+.spin{width:16px;height:16px;border:2.5px solid #93b4f5;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+/* history */
+.history-search-wrap{position:relative}.history-search-wrap input{padding-left:44px;padding-right:44px;border-radius:16px}.history-search-icon{position:absolute;left:15px;top:13px;font-size:20px;color:var(--blue)}.history-clear{position:absolute;right:8px;top:9px;width:36px;height:36px;border:0;border-radius:50%;background:#e4ecfb;cursor:pointer}
+.history-search-help{font-size:12px;color:var(--muted);margin:8px 2px 12px}.history-status-filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.history-status-filter{flex:none;border:1.5px solid #cfdcf5;background:#fff;border-radius:999px;padding:8px 15px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}.history-status-filter.active{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px -6px var(--blue)}
+.history-tools-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.history-tool-field{margin:0}.history-tool-field span{font-size:12px;color:var(--muted);font-weight:700}.history-tool-field select{height:46px;font-size:14px}
+.history-results-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.history-local-tag{font-size:10px;font-weight:800;background:#e8f0ff;color:var(--blue);padding:4px 9px;border-radius:99px}
+ .history-backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 4px}.history-backup-actions .btn{min-height:46px;padding:10px;font-size:12.5px}
+.history-record-details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#f8fbff;overflow:hidden}.history-record-details summary{padding:11px 13px;cursor:pointer;font-size:12.5px;font-weight:800;color:#24417d;list-style:none}.history-record-details summary::-webkit-details-marker{display:none}.history-record-details summary:after{content:"＋";float:right;color:var(--blue);font-size:17px}.history-record-details[open] summary:after{content:"−"}.history-record-details .reminder-detail-grid{padding:0 12px 12px}
+.history-item,.reminder-item{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:16px;padding:15px;background:#fff;box-shadow:0 6px 16px -12px #2563eb;transition:transform .2s,box-shadow .2s;animation:rise .35s both}.history-item:hover,.reminder-item:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.history-item-top,.reminder-head{display:flex;flex-direction:column;gap:3px}.history-item-top strong,.reminder-head strong{overflow-wrap:anywhere}.history-meta,.reminder-date{font-size:12px;color:var(--muted);margin-top:3px}
+.history-id-line,.reminder-detail-order{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.history-id-line button,.reminder-detail-order button{border:0;border-radius:10px;background:#e8f0ff;color:var(--blue);font-weight:800;font-size:12px;padding:8px 12px;cursor:pointer;min-height:36px}
+.history-card-actions,.reminder-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.history-card-actions .btn,.reminder-actions .btn{min-height:44px;font-size:13px}.reminder-detail-toggle{grid-column:1/-1}
+.reminder-item:has(.soon){border-left-color:var(--warn)}.reminder-item:has(.today),.reminder-item:has(.expired){border-left-color:var(--bad)}.reminder-item:not(:has(.soon,.today,.expired)){border-left-color:var(--ok)}
+.reminder-status{display:inline-flex;margin-top:9px;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:800;background:#e3f8ec;color:#0b6b36}.reminder-status.soon{background:#fff1d6;color:#92400e}.reminder-status.today,.reminder-status.expired{background:#ffe3e4;color:#a4262c}
+.reminder-detail-panel{margin-top:12px;padding:12px;border-radius:14px;background:#f3f8ff;border:1px solid var(--line);animation:rise .25s}.reminder-detail-title{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.08em;margin-bottom:8px}.reminder-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.reminder-detail-cell span{display:block;font-size:11px;color:var(--muted)}.reminder-detail-cell strong{font-size:13px;overflow-wrap:anywhere}
+.history-copy-fallback textarea{height:200px;padding:10px;font:12px ui-monospace,monospace}
+/* more + guide */
+.more-menu-list{display:grid;gap:10px}.more-menu-item{display:flex;align-items:center;gap:13px;text-align:left;border:1px solid var(--line);background:#f8fbff;border-radius:16px;padding:13px;cursor:pointer;transition:.2s}.more-menu-item:hover{background:#eef5ff;transform:translateX(3px)}.more-menu-item span:nth-child(2){flex:1}.more-menu-item small{display:block;color:var(--muted);font-size:12px}.more-menu-icon,.guide-topic-icon,.guide-hero-icon,.guide-featured-icon,.guide-contact-icon{width:42px;height:42px;border-radius:13px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.guide-center{display:flex;flex-direction:column;gap:14px}.guide-hero{background:linear-gradient(140deg,var(--navy),var(--navy2));color:#fff;border:0}.guide-hero h2{margin:8px 0 4px;font-size:26px}.guide-hero p{color:#c3d4ff;font-size:13.5px;margin:0 0 14px}.guide-kicker{color:#7dd3fc}.guide-back{border:0;background:#ffffff1f;color:#fff;border-radius:99px;padding:8px 14px;font-weight:700;cursor:pointer;margin-bottom:14px}.guide-hero-icon{background:#ffffff22;margin-bottom:6px}
+.guide-search{position:relative;display:block;margin:0}.guide-search input{padding-left:42px;padding-right:44px;border-radius:16px}.guide-search>span{position:absolute;left:14px;top:12px;color:var(--blue);font-size:19px}.guide-search button{position:absolute;right:8px;top:9px;width:36px;height:36px;border:0;border-radius:50%;background:#e4ecfb;cursor:pointer}
+.guide-featured-row{display:flex;gap:13px}.guide-featured-row h3{margin:0 0 3px;font-size:16px}.guide-featured-row p,.guide-contact p{margin:0;font-size:13px;color:var(--muted)}.guide-featured-tag{font-size:11px;font-weight:800;color:var(--blue);margin-bottom:10px}.guide-section-heading{display:flex;justify-content:space-between;align-items:end}.guide-section-heading h3{margin:2px 0 0}.guide-count{font-size:12px;color:var(--muted)}.guide-section-heading .guide-kicker{color:var(--blue)}
+.guide-topic-list{display:grid;gap:10px}.guide-topic{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 16px -14px var(--blue)}.guide-topic summary{display:flex;align-items:center;gap:12px;padding:13px;cursor:pointer;list-style:none}.guide-topic summary::-webkit-details-marker{display:none}.guide-topic-title{flex:1}.guide-topic-title small{display:block;color:var(--muted);font-size:12px}.guide-chevron{font-size:22px;transition:transform .3s;color:var(--blue)}.guide-topic[open] .guide-chevron{transform:rotate(90deg)}
+.guide-topic-icon.green{background:linear-gradient(135deg,#12a150,#34d399)}.guide-topic-icon.amber{background:linear-gradient(135deg,#f59e0b,#fbbf24)}.guide-topic-icon.red{background:linear-gradient(135deg,#e5484d,#fb7185)}.guide-topic-icon.purple{background:linear-gradient(135deg,#6366f1,#60a5fa)}
+.guide-topic-body{padding:2px 16px 16px;font-size:13.5px;animation:rise .3s}.guide-topic-body h4{margin:12px 0 6px}.guide-topic-body li{margin-bottom:5px}.guide-note{background:#eef5ff;border-color:#cfe0ff;color:#1e3a8a}.guide-no-results{text-align:center;color:var(--muted);padding:20px}.guide-contact{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.guide-contact>div:nth-child(2){flex:1;min-width:150px}.guide-contact button{border:0;background:var(--grad);color:#fff;font-weight:800;border-radius:12px;padding:11px 16px;cursor:pointer}.guide-footer,footer{text-align:center;color:var(--muted);font-size:11.5px;padding:0 20px 28px}footer{padding-bottom:130px;margin-top:-100px;max-width:640px;margin-inline:auto}
+/* bottom nav */
+.bottom-nav{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--safe-b));width:min(calc(100% - 20px),560px);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:7px;border-radius:26px;background:#ffffffee;backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 18px 40px -12px rgba(10,20,51,.35)}
+.bottom-nav-item{border:0;background:none;border-radius:20px;padding:8px 2px;display:grid;justify-items:center;gap:2px;color:#7a88a8;cursor:pointer;transition:background .25s,color .25s}.bottom-nav-icon{width:26px;height:26px;display:grid;place-items:center;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.bottom-nav-icon svg{width:23px;height:23px}.bottom-nav-item small{font-size:11px;font-weight:700}.bottom-nav-item.active{background:linear-gradient(135deg,#e6efff,#dff8fd);color:var(--blue)}.bottom-nav-item.active .bottom-nav-icon{transform:translateY(-2px) scale(1.12)}
+/* overlays */
+#expiryAlertOverlay,.renewal-overlay{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(7,14,38,.72);backdrop-filter:blur(6px)}#expiryAlertOverlay.show,.renewal-overlay.show{display:flex}
+#expiryAlertDialog,.renewal-dialog{position:relative;width:min(100%,520px);max-height:92dvh;overflow:auto;background:#fff;border-radius:26px;padding:24px 20px 20px;box-shadow:0 30px 80px #0008;animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+#expiryAlertClose,.renewal-x{position:absolute;right:12px;top:12px;width:38px;height:38px;border:0;border-radius:50%;background:#e8eefb;font-size:20px;cursor:pointer;z-index:2}
+.alert-symbol{font-size:40px;margin:6px 0}#expiryAlertTitle{margin:4px 0;font-size:22px}.expiry-alert-item{border:1px solid #ffd9a8;background:#fff8ec;border-radius:14px;padding:12px;margin-top:10px}.expiry-alert-meta{font-size:12px;color:var(--muted)}.expiry-alert-status{display:inline-block;margin-top:7px;font-size:11px;font-weight:800;background:#ffe3e4;color:#a4262c;padding:4px 10px;border-radius:99px}
+#expiryAlertAdvice{margin:14px 0;font-size:13px;color:var(--muted)}#expiryAlertActions{display:grid;gap:8px}#expiryAlertActions button{min-height:48px;border:0;border-radius:14px;font-weight:800;cursor:pointer}#expiryAlertRenew{background:var(--grad);color:#fff}#expiryAlertRead{background:#e8f0ff;color:#1e40af}#expiryAlertFoot{font-size:11px;color:var(--muted);margin-top:12px}
+.renewal-progress{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 36px 18px}.renewal-progress-step{display:grid;justify-items:center;gap:4px;color:#98a2b3}.renewal-progress-step span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#e8eefb;font-size:12px;font-weight:900;transition:.3s}.renewal-progress-step small{font-size:10px;font-weight:700;white-space:nowrap}.renewal-progress-step.active{color:var(--blue)}.renewal-progress-step.active span{background:var(--grad);color:#fff}.renewal-progress>i{height:2px;width:30px;background:#dbe5f7;margin-top:-16px}
+.renewal-step[hidden]{display:none}.renewal-step{animation:rise .3s}.renewal-sub{font-size:13px;color:var(--muted)}.renewal-account-cards,.renewal-packages{display:grid;gap:10px}.renewal-packages{grid-template-columns:1fr 1fr}.renewal-label{font-weight:800;font-size:13px;margin:14px 0 8px}
+.renewal-account-card,.renewal-package{text-align:left;border:1.5px solid #cfdcf5;background:#f8fbff;border-radius:16px;padding:13px;cursor:pointer;transition:.2s}.renewal-account-card.selected,.renewal-package.selected{border-color:var(--blue);background:#eaf2ff;box-shadow:0 0 0 4px #2563eb1f}.renewal-account-card-top{display:flex;justify-content:space-between;gap:8px}.account-email{font-weight:800;overflow-wrap:anywhere}.account-id,.account-meta,.account-expiry{font-size:12px;color:var(--muted);margin-top:3px}.reminder-tag{font-size:11px;font-weight:800;background:#fff1d6;color:#92400e;border-radius:99px;padding:3px 9px;height:fit-content;white-space:nowrap}.account-select-label{display:block;font-size:12px;color:var(--blue);font-weight:800;margin-top:8px}
+.renewal-package-price{color:var(--blue);font-weight:800;font-size:17px}.renewal-info{border:1px solid var(--line);border-radius:14px;overflow:hidden}.rrow{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}.rrow:last-child{border:0}.rrow span{color:var(--muted)}.rrow strong{text-align:right;overflow-wrap:anywhere}.renewal-total{text-align:center;font-weight:800;margin:14px 0 4px}.renewal-pay-amount{text-align:center;font-size:32px;font-weight:900;margin:14px 0;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.renewal-qris{display:block;width:100%;border-radius:18px;margin:10px 0;box-shadow:var(--sh)}.renewal-instructions{font-size:13px;padding-left:20px}
+/* toast */
+#toastHost{position:fixed;z-index:10100;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--safe-b));display:grid;gap:8px;width:min(92%,420px);pointer-events:none}.toast{background:#0f1b3d;color:#fff;border-radius:14px;padding:12px 16px;font-size:13.5px;font-weight:600;box-shadow:0 14px 30px #0006;animation:rise .25s both;border-left:4px solid var(--cyan)}.toast.err{border-color:var(--bad)}.toast.out{opacity:0;transform:translateY(8px);transition:.3s}
+@media(min-width:720px){.card{padding:26px}main{margin-top:-56px}}
+@media(max-width:380px){.dashboard-stat strong{font-size:28px}.renewal-packages,.history-tools-row,.reminder-detail-grid,.history-backup-actions{grid-template-columns:1fr}.dashboard-quick-actions{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Review redesign: clean, scannable order summary and device cards */
+#review{padding:18px;gap:14px}
+.review-intro{margin-bottom:2px}
+.review-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.review-summary-item{padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faff;min-width:0}
+.review-summary-item.wide{grid-column:1/-1}
+.review-summary-item span{display:block;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:4px}
+.review-summary-item strong{display:block;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.review-summary-item.order-id{background:#eaf2ff;border-color:#d4e3ff}
+.review-summary-item.order-id strong{color:var(--blue);font-family:ui-monospace,monospace}
+.review-block-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 9px}
+.review-block-title h3{font-size:14px;margin:0;font-weight:800}
+.review-block-title small{font-size:11px;color:var(--muted)}
+.review-device-card{border:1px solid var(--line);border-radius:17px;background:#fff;overflow:hidden;margin:0 0 10px;box-shadow:0 5px 16px -14px #1e40af}
+.review-device-head{display:flex;align-items:center;gap:10px;padding:13px 14px;background:linear-gradient(120deg,#edf4ff,#effcff);border-bottom:1px solid var(--line)}
+.review-device-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:var(--grad);color:#fff;font-size:17px;flex:none}
+.review-device-head strong{display:block;font-size:14px}
+.review-device-head small{display:block;color:var(--muted);font-size:11px}
+.review-device-body{padding:3px 14px}
+.review-detail-row{display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.2fr);gap:10px;padding:10px 0;border-bottom:1px solid #edf1f8;align-items:start}
+.review-detail-row:last-child{border-bottom:0}
+.review-detail-row span{font-size:12px;color:var(--muted)}
+.review-detail-row strong{text-align:right;font-size:13px;overflow-wrap:anywhere;line-height:1.45}
+.review-contact-line{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#f8fbff;display:flex;justify-content:space-between;gap:12px}
+.review-contact-line span{font-size:12px;color:var(--muted)}
+.review-contact-line strong{font-size:13px;text-align:right;overflow-wrap:anywhere}
+.review-message-details{margin-top:14px;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#f8fbff}
+.review-message-details summary{padding:13px 14px;cursor:pointer;font-size:13px;font-weight:800;color:#24417d;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.review-message-details summary::-webkit-details-marker{display:none}
+.review-message-details summary:after{content:"＋";font-size:18px;color:var(--blue)}
+.review-message-details[open] summary:after{content:"−"}
+.review-message-details .preview{margin:0 10px 10px;max-height:340px;font-size:11px}
+.review-action-guide{margin-top:14px}
+@media(max-width:380px){
+ #review{padding:16px}
+ .review-summary{gap:8px}
+ .review-summary-item{padding:10px}
+ .review-detail-row{grid-template-columns:100px minmax(0,1fr);gap:8px}
+}
+
+</style>
+</head>
+<body>
+
+<div id="razhSplash" role="status" aria-label="Menyiapkan layanan monitoring RAZH">
+ <div class="razh-particles" aria-hidden="true">
+  <i style="--x:12%;--y:24%;--d:0s;--s:3px"></i>
+  <i style="--x:24%;--y:68%;--d:.4s;--s:2px"></i>
+  <i style="--x:78%;--y:22%;--d:.8s;--s:3px"></i>
+  <i style="--x:88%;--y:62%;--d:1.1s;--s:2px"></i>
+  <i style="--x:66%;--y:78%;--d:.2s;--s:2px"></i>
+  <i style="--x:35%;--y:16%;--d:1.4s;--s:2px"></i>
+  <i style="--x:8%;--y:48%;--d:.7s;--s:2px"></i>
+  <i style="--x:92%;--y:39%;--d:1.6s;--s:3px"></i>
+ </div>
+
+ <div class="razh-mark" aria-hidden="true">
+  <svg viewBox="0 0 120 120" role="img" aria-label="Logo huruf R">
+    <path fill="#ffffff" fill-rule="evenodd" d="M24 101V19h43c24 0 37 13 37 34 0 17-9 28-25 32l23 16H73L48 82v19H24zm24-40h18c10 0 15-3 15-9s-5-10-15-10H48v19z"/>
+   </svg>
+ </div>
+ <div class="razh-splash-brand">RAZH <span>•</span> MONITORING</div>
+ <div class="razh-status">Menyiapkan halaman</div>
+ <div class="razh-loader" aria-hidden="true"><i></i></div>
+ <div class="razh-note">LAYANAN MONITORING INDEPENDEN MILIK SELLER</div>
+</div>
+
+<div id="liveClock" role="status" aria-live="off">
+ <span><b id="clockTime">--:--:--</b></span>
+ <span id="clockDate">Memuat tanggal...</span>
+ <span class="clock-zone">Waktu perangkat</span>
+</div>
+<header><div class="head">
+ <div class="brand"><span class="logo">R</span><span>RAZH • MONITORING PAKET</span></div>
+ <h1 id="pageTitle">Pantau masa aktif paket</h1>
+ <p id="pageSubtitle">Layanan monitoring independen milik seller untuk mencatat pesanan dan memantau masa aktif paket.</p>
+</div></header>
+<main>
+ <div id="globalBackWrap" class="hidden" style="margin:0 0 16px">
+  <button class="btn primary" id="globalBackBtn" type="button" style="width:100%;min-height:50px;padding:12px 16px;font-size:15px;box-shadow:0 4px 12px #2563eb30">← KEMBALI KE BERANDA</button>
+ </div>
+ <div id="homeDashboard">
+<section class="card dashboard-summary" id="dashboardSummary" style="margin-top:15px">
+ <div class="kicker">RINGKASAN</div><h2 class="question" style="font-size:19px">Dashboard RAZH</h2>
+ <p class="sub" style="margin-bottom:13px">Ringkasan riwayat yang tersimpan di browser/perangkat ini.</p>
+ <div class="dashboard-stats">
+  <button type="button" class="dashboard-stat" onclick="openHistoryStatus('all')" aria-label="Lihat semua riwayat"><span>▤</span><strong id="dashTotal">0</strong><small>Total riwayat · Lihat daftar ›</small></button>
+  <button type="button" class="dashboard-stat" onclick="openHistoryStatus('active')" aria-label="Lihat paket yang masih aktif"><span>✓</span><strong id="dashActive">0</strong><small>Masih aktif · Lihat daftar ›</small></button>
+  <button type="button" class="dashboard-stat" onclick="openHistoryStatus('soon')" aria-label="Lihat paket yang segera habis"><span>!</span><strong id="dashSoon">0</strong><small>Segera habis · Lihat daftar ›</small></button>
+  <button type="button" class="dashboard-stat" onclick="openHistoryStatus('expired')" aria-label="Lihat paket yang sudah habis"><span>×</span><strong id="dashExpired">0</strong><small>Sudah habis · Lihat daftar ›</small></button>
+ </div>
+ <div class="dashboard-quick-actions"><button class="btn primary" type="button" id="dashCreateBtn">＋ Isi Form Monitoring</button><button class="btn secondary" type="button" id="dashHistoryBtn">Buka Riwayat</button></div>
+</section>
+<section class="card" id="homeWelcome" style="margin-top:15px">
+  <div class="kicker">BERANDA</div>
+  <h2 class="question" style="font-size:20px">Selamat datang!</h2>
+  <p class="sub" style="margin-bottom:14px">Baru membeli paket? Isi formulir agar data pesanan tercatat dan masa aktifnya bisa dipantau. Jika sudah pernah mengisi, cek pengingat dan riwayat di bawah. Layanan ini dikelola secara independen oleh seller dan tidak berafiliasi dengan Netflix.</p>
+  <div class="first-time-guide">
+   <span class="first-time-guide-label"><span class="first-time-guide-dot"></span> BARU PERTAMA KALI? MULAI DI SINI</span>
+   <button class="btn primary first-time-cta" id="createMonitoringBtn" type="button" style="width:100%">
+    <span>＋ Isi Form Monitoring</span><span class="first-time-cta-arrow" aria-hidden="true">›</span>
+   </button>
+  </div>
+ </section>
+<section class="card" id="dashboardRecentCard" style="margin-top:15px">
+ <div class="section-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+  <div><div class="kicker">AKTIVITAS TERBARU</div><h2 class="question" style="font-size:19px;margin:0">Pesanan terbaru</h2></div>
+  <button type="button" class="btn secondary" id="dashboardSeeAllBtn">Lihat semua</button>
+ </div>
+ <div id="dashboardRecentList"><div class="hint">Belum ada riwayat monitoring.</div></div>
+</section>
+<section class="card" id="reminderCard" style="margin-top:15px">
+  <div class="kicker">PENGINGAT MASA AKTIF</div>
+  <h2 class="question" style="font-size:20px">Masa aktif paket</h2>
+  <p class="sub">Pantau sisa masa paket dari riwayat lokal di browser/perangkat ini. Status mengikuti tanggal perangkat.</p>
+  <div id="reminderList" style="display:grid;gap:10px"></div>
+  <button class="btn secondary" id="openExpiryAlertBtn" type="button" style="width:100%;margin-top:12px">Lihat Popup Pengingat Masa Aktif</button>
+  <div class="hint">Pengingat ini hanya tampil saat website dibuka. Website tidak mengirim notifikasi jika ditutup.</div>
+ </section>
+ <section class="card" id="historyCard" style="margin-top:15px">
+  <div class="kicker">ARSIP PENGISIAN DI PERANGKAT INI</div>
+  <h2 class="question" style="font-size:20px">Riwayat monitoring</h2>
+  <p class="sub">Catatan lokal di browser/perangkat ini. Status pembayaran dan persetujuan tetap harus dikonfirmasi admin.</p>
+  <div class="history-search-wrap">
+   <span class="history-search-icon" aria-hidden="true">⌕</span>
+   <input id="historySearch" type="search" placeholder="Cari ID order, email, nomor WA..." aria-label="Cari riwayat monitoring">
+   <button id="clearHistorySearch" class="history-clear" type="button" aria-label="Hapus pencarian" title="Hapus pencarian">×</button>
+  </div>
+  <div class="history-search-help">Bisa masukkan ID lengkap <b>RZH-202611145774</b> atau angka saja <b>202611145774</b>.</div>
+  <div class="history-status-filters" role="group" aria-label="Filter status pesanan">
+   <button type="button" class="history-status-filter active" data-status-filter="all">Semua</button>
+   <button type="button" class="history-status-filter" data-status-filter="active">Masih Aktif</button>
+   <button type="button" class="history-status-filter" data-status-filter="soon">Segera Habis</button>
+   <button type="button" class="history-status-filter" data-status-filter="expired">Sudah Habis</button>
+  </div>
+  <div class="history-tools-row">
+   <label class="history-tool-field"><span>Jenis akun</span><select id="historyTypeFilter"><option value="all">Semua jenis akun</option><option value="Sharing">Sharing</option><option value="Semi Private">Semi Private</option></select></label>
+   <label class="history-tool-field"><span>Urutkan</span><select id="historySort"><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="expiry-asc">Tanggal habis terdekat</option><option value="expiry-desc">Tanggal habis terjauh</option><option value="email-asc">Email A–Z</option></select></label>
+  </div>
+   <div class="history-backup-actions">
+    <button class="btn secondary" type="button" id="exportHistoryBtn">↓ Ekspor Cadangan JSON</button>
+    <button class="btn secondary" type="button" id="importHistoryBtn">↑ Impor Cadangan JSON</button>
+    <input class="hidden" type="file" id="historyImportInput" accept=".json,application/json">
+   </div>
+   <div class="hint">Ekspor cadangan secara berkala agar riwayat dapat dipindahkan atau dipulihkan di browser lain. File cadangan berisi data pesanan dan nomor WhatsApp.</div>
+   <div id="historyStorageNotice" class="notice" role="alert" hidden></div>
+   <div class="history-results-row"><div id="historyCount" class="hint">Belum ada riwayat tersimpan.</div><span class="history-local-tag">ARSIP LOKAL</span></div>
+   <div id="historyList" style="display:grid;gap:10px;margin-top:12px"></div>
+  <div class="hint">Riwayat ini hanya tersimpan di browser/perangkat ini. Pengiriman WhatsApp adalah proses terpisah dari penyimpanan riwayat lokal.</div>
+ </section>
+ <section class="card dashboard-tab-card" id="moreCard" style="margin-top:15px">
+  <div class="kicker">PUSAT INFORMASI</div><h2 class="question" style="font-size:20px">Lainnya</h2>
+  <p class="sub">Akses bantuan dan informasi layanan RAZH Monitoring.</p>
+  <div class="more-menu-list">
+   <button type="button" class="more-menu-item" id="moreGuideBtn"><span class="more-menu-icon">ⓘ</span><span><b>Panduan Monitoring</b><small>Cara mengisi dan menggunakan layanan</small></span><strong>›</strong></button>
+   <button type="button" class="more-menu-item" id="moreTermsBtn"><span class="more-menu-icon">▤</span><span><b>Syarat & Ketentuan</b><small>Baca ketentuan sebelum mengisi format</small></span><strong>›</strong></button>
+   <button type="button" class="more-menu-item" id="moreReminderBtn"><span class="more-menu-icon">◷</span><span><b>Pengingat Masa Aktif</b><small>Lihat status paket dan tanggal habis</small></span><strong>›</strong></button>
+   <button type="button" class="more-menu-item" id="moreAdminBtn"><span class="more-menu-icon">☏</span><span><b>Hubungi Admin</b><small>Tanyakan kendala atau status pesanan</small></span><strong>›</strong></button>
+  </div>
+  <div class="more-disclaimer">RAZH adalah layanan monitoring independen milik seller dan tidak berafiliasi dengan Netflix. Riwayat pada halaman ini tersimpan secara lokal di browser/perangkat.</div>
+ </section>
+ </div>
+
+<section id="guideCenter" class="guide-center hidden">
+ <section class="guide-hero">
+  <div class="guide-top-actions">
+   <button type="button" class="guide-back" id="guideBackBtn">← Kembali ke Lainnya</button>
+  </div>
+  <div class="guide-hero-icon">?</div>
+  <div class="guide-kicker">RAZH HELP CENTER</div>
+  <h2>Pusat Bantuan</h2>
+  <p>Temukan panduan cara menggunakan fitur RAZH Monitoring dan solusi kendala umum.</p>
+  <label class="guide-search">
+   <span aria-hidden="true">⌕</span>
+   <input id="guideSearch" type="search" placeholder="Cari panduan, fitur, atau kendala..." autocomplete="off">
+   <button type="button" id="guideSearchClear" aria-label="Hapus pencarian">×</button>
+  </label>
+ </section>
+ <section class="guide-featured">
+  <div class="guide-featured-tag">PANDUAN UTAMA · UNTUK PENGGUNA BARU</div>
+  <div class="guide-featured-row"><span class="guide-featured-icon">✎</span><div><h3>Cara Mengisi Form Monitoring</h3><p>Panduan dari mulai membuka formulir, mengisi data, memeriksa, hingga mengirim format ke WhatsApp Admin.</p></div></div>
+  <button type="button" class="guide-primary-btn" data-guide-open="form">Pelajari cara mengisi form <span>›</span></button>
+ </section>
+ <div class="guide-section-heading"><div><span class="guide-kicker">PILIH SESUAI KEBUTUHAN</span><h3>Panduan fitur</h3></div><span class="guide-count" id="guideCount">9 topik</span></div>
+ <div class="guide-topic-list" id="guideTopicList">
+  <details class="guide-topic" data-topic="form">
+   <summary><span class="guide-topic-icon blue">✎</span><span class="guide-topic-title"><b>Form Monitoring</b><small>Pengisian, koreksi, dan pengiriman data</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body">
+    <h4>Langkah mengisi formulir</h4>
+    <ol><li>Dari Beranda, tekan <b>Isi Form Monitoring</b>.</li><li>Baca keterangan serta syarat dan ketentuan yang ditampilkan, lalu setujui untuk melanjutkan.</li><li>Isi setiap kolom sesuai paket dan perangkat yang digunakan. Periksa email, profil, jenis akun, durasi, tanggal login, jam login, perangkat, dan nomor WhatsApp.</li><li>Setelah masuk ke halaman pemeriksaan, baca ulang seluruh data. Pastikan tidak ada salah ketik.</li><li>Jika ada kesalahan, tekan <b>Ubah data</b> untuk kembali ke formulir.</li><li>Jika sudah benar, tekan <b>Kirim ke WhatsApp Admin</b>. WhatsApp akan terbuka dengan format yang sudah disiapkan; periksa pesannya lalu kirim.</li></ol>
+    <div class="guide-note"><b>Tips:</b> Simpan format monitoring dan ID Order. Jangan mengirim kata sandi atau kode OTP Netflix.</div>
+    <button type="button" class="guide-inline-action" id="guideStartForm">＋ Mulai Isi Form Monitoring</button>
+   </div>
+  </details>
+  <details class="guide-topic" data-topic="history">
+   <summary><span class="guide-topic-icon purple">▤</span><span class="guide-topic-title"><b>Riwayat Monitoring</b><small>Melihat, mencari, dan membuka pesanan</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Melihat riwayat</h4><ol><li>Buka menu <b>Monitoring</b> di navigasi bawah.</li><li>Gunakan kolom pencarian untuk mencari berdasarkan ID Order, email, nomor WhatsApp, profil, atau tanggal yang tersimpan.</li><li>ID dapat dicari dengan awalan <b>RZH-</b> maupun angka ID tanpa awalan.</li><li>Tekan kartu pesanan atau tombol detail untuk melihat rincian yang tersimpan.</li></ol><div class="guide-note">Riwayat yang ditampilkan di bagian arsip lokal tersimpan pada browser/perangkat ini. Riwayat lokal bukan bukti konfirmasi admin.</div></div>
+  </details>
+  <details class="guide-topic" data-topic="filter">
+   <summary><span class="guide-topic-icon blue">☷</span><span class="guide-topic-title"><b>Filter dan Pengurutan</b><small>Menyaring dan mengurutkan daftar pesanan</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Menyaring pesanan</h4><ol><li>Masuk ke menu <b>Monitoring</b>.</li><li>Pilih status <b>Semua</b>, <b>Masih Aktif</b>, <b>Segera Habis</b>, atau <b>Sudah Habis</b>.</li><li>Jika tersedia, pilih jenis akun Sharing atau Semi Private.</li><li>Gunakan pilihan <b>Urutkan</b> untuk memilih terbaru, terlama, tanggal habis terdekat/terjauh, atau email A–Z.</li></ol><div class="guide-note">Filter dan pengurutan hanya mengubah tampilan daftar; tidak mengubah data pesanan.</div></div>
+  </details>
+  <details class="guide-topic" data-topic="id">
+   <summary><span class="guide-topic-icon green">#</span><span class="guide-topic-title"><b>ID Order</b><small>Mengenali, mencari, dan menyalin ID</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Menggunakan ID Order</h4><ol><li>Temukan ID Order pada kartu atau detail pesanan.</li><li>Tekan <b>Salin ID</b> untuk menyalin nomor saja.</li><li>Untuk mencari pesanan, tempelkan ID lengkap (contoh <b>RZH-202611145774</b>) atau angka ID tanpa awalan.</li></ol><div class="guide-note">ID Order membantu membedakan pesanan saat berkomunikasi dengan Admin. Simpan ID bersama format monitoring.</div></div>
+  </details>
+  <details class="guide-topic" data-topic="copy">
+   <summary><span class="guide-topic-icon blue">▣</span><span class="guide-topic-title"><b>Salin Format Monitoring</b><small>Menyalin dan menyimpan rincian pesanan</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Menyalin format</h4><ol><li>Buka menu <b>Monitoring</b> dan temukan pesanan yang dimaksud.</li><li>Tekan <b>Salin Format</b> pada kartu pesanan.</li><li>Tempelkan hasil salinan ke catatan pribadi atau tempat aman yang mudah ditemukan kembali.</li><li>Pastikan ID Order ikut tersimpan agar format mudah dicocokkan dengan pesanan.</li></ol><div class="guide-note">Simpan format untuk keperluan pengecekan atau klaim sesuai ketentuan layanan.</div></div>
+  </details>
+  <details class="guide-topic" data-topic="expiry">
+   <summary><span class="guide-topic-icon amber">◷</span><span class="guide-topic-title"><b>Masa Aktif dan Pengingat</b><small>Memahami status serta tanggal habis paket</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Memahami status paket</h4><ul><li><b>Masih Aktif:</b> tanggal habis masih di luar periode peringatan paket.</li><li><b>Segera Habis:</b> paket sudah masuk periode peringatan berdasarkan durasinya.</li><li><b>Berakhir hari ini:</b> tanggal habis jatuh pada hari ini.</li><li><b>Sudah Habis:</b> tanggal habis sudah terlewati.</li></ul><h4>Melihat pengingat</h4><ol><li>Buka menu <b>Masa Aktif</b>.</li><li>Lihat status dan tanggal habis pada kartu paket.</li><li>Tekan detail pesanan untuk melihat informasi lebih lanjut.</li><li>Gunakan tombol pengajuan perpanjangan jika ingin menghubungi admin mengenai perpanjangan.</li></ol><div class="guide-note">Status dihitung dari tanggal pada catatan monitoring perangkat, bukan pemeriksaan langsung ke akun Netflix. Pengingat website tampil saat website dibuka.</div></div>
+  </details>
+  <details class="guide-topic" data-topic="renewal">
+   <summary><span class="guide-topic-icon green">↻</span><span class="guide-topic-title"><b>Ajukan Perpanjangan</b><small>Meminta bantuan untuk memperpanjang paket</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Cara mengajukan</h4><ol><li>Buka menu <b>Masa Aktif</b> atau detail pesanan.</li><li>Pilih pesanan yang ingin diperpanjang.</li><li>Tekan <b>Ajukan Perpanjangan</b>.</li><li>Ikuti arahan WhatsApp atau instruksi yang ditampilkan dan tunggu konfirmasi admin.</li></ol><div class="guide-note">Pengajuan bukan berarti perpanjangan sudah berhasil. Pastikan mendapat konfirmasi dari Admin.</div></div>
+  </details>
+  <details class="guide-topic" data-topic="payment">
+   <summary><span class="guide-topic-icon amber">▧</span><span class="guide-topic-title"><b>Pembayaran dan Konfirmasi</b><small>QRIS serta konfirmasi kepada admin</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Setelah melakukan pembayaran</h4><ol><li>Ikuti instruksi pembayaran yang diberikan pada alur pemesanan.</li><li>Periksa kembali nominal dan tujuan pembayaran sebelum menyelesaikan transaksi.</li><li>Kirim bukti pembayaran kepada Admin sesuai instruksi.</li><li>Tunggu pemeriksaan dan konfirmasi Admin.</li></ol><div class="guide-note">Website tidak memverifikasi pembayaran QRIS secara otomatis. Status pembayaran tetap perlu dikonfirmasi oleh Admin.</div></div>
+  </details>
+  <details class="guide-topic" data-topic="troubleshoot">
+   <summary><span class="guide-topic-icon red">!</span><span class="guide-topic-title"><b>Kendala Umum dan Keamanan</b><small>Solusi awal dan menjaga data pesanan</small></span><span class="guide-chevron">›</span></summary>
+   <div class="guide-topic-body"><h4>Jika mengalami kendala</h4><ul><li><b>Gagal menyalin:</b> coba tekan kembali. Jika browser tidak mendukung, pilih teks lalu salin secara manual.</li><li><b>Riwayat tidak ditemukan:</b> periksa ejaan email/ID dan pastikan menggunakan browser serta perangkat tempat riwayat lokal disimpan.</li><li><b>WhatsApp tidak terbuka:</b> pastikan aplikasi atau browser dapat membuka tautan WhatsApp, lalu coba lagi.</li><li><b>Data pesanan berbeda:</b> hubungi Admin dan sertakan ID Order serta format monitoring.</li></ul><h4>Keamanan data</h4><ul><li>Jangan membagikan kata sandi atau kode OTP.</li><li>Simpan ID Order dan format monitoring secara pribadi.</li><li>Periksa kembali nomor tujuan dan rincian sebelum mengirim pesan.</li></ul></div>
+  </details>
+ </div>
+ <div class="guide-no-results hidden" id="guideNoResults">Tidak ada panduan yang cocok. Coba kata kunci lain.</div>
+ <section class="guide-contact">
+  <div class="guide-contact-icon">☏</div><div><b>Masih butuh bantuan?</b><p>Hubungi Admin RAZH jika kendala belum teratasi.</p></div>
+  <button type="button" id="guideContactAdmin">Hubungi Admin</button>
+ </section>
+ <p class="guide-footer">RAZH Monitoring adalah layanan monitoring independen milik seller dan tidak berafiliasi dengan Netflix.</p>
+</section>
+
+ <section class="card hidden" id="intro">
+  <div class="kicker">MOHON DIBACA SEBELUM MENGISI</div>
+  <h2 class="question">Keterangan & penting!</h2>
+  <p class="sub">Mohon pahami tujuan pengisian data dan ketentuan berikut sebelum melanjutkan.</p>
+  <div class="intro-step-hint" role="note">
+   <span class="intro-step-hint-icon" aria-hidden="true">↓</span>
+   <div><b>Ikuti langkah berikut</b><span>Baca keterangan, gulir sampai paling bawah, centang persetujuan, lalu tekan “Saya Mengerti, Mulai Isi Form”.</span></div>
+  </div>
+  <div style="display:grid;gap:13px">
+   <div style="padding:14px;border:1px solid #eee;border-radius:13px">
+    <b style="display:block;margin-bottom:6px">📌 Tujuan penggunaan data</b>
+    <div style="font-size:13px;color:#555">Data yang kamu isi digunakan oleh seller untuk mencatat pesanan, mencocokkan perangkat, dan membantu memantau masa aktif paket. Website ini bukan layanan resmi Netflix dan tidak berafiliasi dengan Netflix.</div>
+   </div>
+   <div style="padding:14px;border:1px solid #d9eee1;background:#f5fff8;border-radius:13px">
+    <b style="display:block;margin-bottom:6px">🔒 Privasi data</b>
+    <div style="font-size:13px;color:#45604e">Data yang dikirim akan diterima oleh admin dan digunakan sesuai keperluan monitoring serta pelayanan akun. Jangan mengirimkan informasi sensitif seperti password atau kode OTP.</div>
+   </div>
+   <div style="padding:14px;border:1px solid #ffe3b5;background:#fff9ef;border-radius:13px">
+    <b style="display:block;margin-bottom:6px">⚠️ Perhatian</b>
+    <div style="font-size:13px;color:#755018">Isi seluruh data dengan benar, lengkap, dan sesuai perangkat yang digunakan. Kesalahan pengisian, data tidak lengkap, atau informasi yang tidak sesuai dapat menyulitkan proses validasi dan klaim garansi. Jika format tidak diisi atau data tidak sesuai ketentuan, akun dapat dianggap tidak bergaransi sesuai kebijakan seller.</div>
+   </div>
+  </div>
+  <div class="intro-bottom-hint"><span aria-hidden="true">↓</span> Kamu sudah sampai di bagian akhir. Centang kotak di bawah untuk melanjutkan.</div>
+  <label class="intro-consent-label" style="display:flex;align-items:flex-start;gap:10px;margin-top:10px;font-weight:650;line-height:1.4">
+   <input id="agreeIntro" type="checkbox" style="width:19px;height:19px;min-width:19px;margin:1px 0 0;accent-color:#2563eb">
+   <span>Saya sudah membaca dan memahami keterangan di atas.</span>
+  </label>
+  <div class="error" id="introError" role="alert"></div>
+  <div class="actions">
+   <button class="btn secondary" id="introHomeBtn" type="button">Kembali ke Beranda</button>
+   <button class="btn primary" id="startBtn" type="button">Saya Mengerti, Mulai Isi Form</button>
+  </div>
+ </section>
+ <div class="progress-wrap hidden" id="progressWrap">
+  <div class="progress-meta"><span id="progressLabel">LANGKAH 1</span><span id="progressCount">1 dari 10</span></div>
+  <div class="track"><div class="bar" id="progressBar"></div></div>
+ </div>
+ <section class="card hidden" id="wizard">
+  <div class="kicker" id="stepKicker">LANGKAH 01</div>
+  <h2 class="question" id="question">Pilih jenis akun</h2>
+  <p class="sub" id="sub">Tentukan paket yang kamu beli.</p>
+  <div id="fieldArea"></div>
+  <div class="error" id="errorBox" role="alert"></div>
+  <div class="actions">
+   <button class="btn secondary hidden" id="backBtn" type="button">Kembali</button>
+   <button class="btn primary" id="nextBtn" type="button">Lanjutkan</button>
+  </div>
+ </section>
+ <section class="card hidden" id="review">
+  <div class="review-intro">
+   <div class="kicker">TAHAP TERAKHIR · CEK ULANG</div>
+   <h2 class="question">Periksa data kamu</h2>
+   <p class="sub" style="margin-bottom:0">Data disusun per bagian supaya mudah dicocokkan. Pastikan semuanya sudah sesuai sebelum dikirim.</p>
+  </div>
+  <div class="review-list" id="reviewList"></div>
+  <div class="notice" id="historySaveNotice" role="status" aria-live="polite" style="margin-top:12px">Riwayat sedang disimpan di browser/perangkat ini. Pastikan mengirim format melalui WhatsApp Admin agar admin menerima data.</div>
+  <div class="notice">Simpan format monitoring ini untuk arsip dan keperluan pengecekan.</div>
+  <details class="review-message-details">
+   <summary>Lihat format pesan WhatsApp</summary>
+   <div class="preview" id="messagePreview"></div>
+  </details>
+  <div id="manualCopyWrap" class="hidden" style="margin-top:12px">
+   <label for="manualCopyText">Teks siap disalin</label>
+   <textarea id="manualCopyText" readonly style="width:100%;min-height:220px;padding:12px;border:1px solid #ccc;border-radius:12px;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></textarea>
+   <div class="notice">Browser kamu membatasi salin otomatis. Tekan lama teks di atas, pilih <b>Pilih semua</b>, lalu tekan <b>Salin</b>.</div>
+  </div>
+  <div class="error" id="sendError"></div>
+  <section class="review-action-guide" aria-labelledby="reviewActionGuideTitle">
+   <div class="review-action-guide-heading" id="reviewActionGuideTitle">📌 Selanjutnya harus tekan apa?</div>
+   <div class="review-action-guide-next"><span aria-hidden="true">↓</span> Jika data sudah benar, lanjutkan ke tombol biru “Kirim ke WhatsApp Admin”.</div>
+   <ol>
+    <li><b>Periksa data</b> di atas, terutama email, tanggal, paket, perangkat, dan profil.</li>
+    <li>Jika ada yang salah, tekan <b>Ubah data</b> untuk kembali memperbaiki formulir.</li>
+    <li>Jika semua sudah benar, tekan <b>Kirim ke WhatsApp Admin</b>. WhatsApp akan terbuka dengan pesan yang sudah disiapkan.</li>
+    <li>Di WhatsApp, periksa kembali pesannya lalu tekan tombol <b>Kirim</b> agar admin benar-benar menerima data.</li>
+   </ol>
+   <p><b>Salin format</b> adalah pilihan cadangan jika WhatsApp tidak terbuka atau kamu ingin mengirimnya secara manual.</p>
+  </section>
+  <div class="actions">
+   <button class="btn secondary" id="editBtn" type="button">Ubah data</button>
+   <button class="btn secondary" id="copyBtn" type="button">Salin format</button>
+   <button class="btn primary" id="sendBtn" type="button">Kirim ke WhatsApp Admin</button>
+  </div>
+ </section>
+</main>
+<nav class="bottom-nav" id="bottomNav" aria-label="Navigasi utama">
+ <button type="button" class="bottom-nav-item active" data-tab="home" aria-current="page"><span class="bottom-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><small>Beranda</small></button>
+ <button type="button" class="bottom-nav-item" data-tab="monitoring"><span class="bottom-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><small>Monitoring</small></button>
+ <button type="button" class="bottom-nav-item" data-tab="reminder"><span class="bottom-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><small>Masa Aktif</small></button>
+ <button type="button" class="bottom-nav-item" data-tab="more"><span class="bottom-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></span><small>Lainnya</small></button>
+</nav>
+
+<div id="expiryAlertOverlay" role="presentation" aria-hidden="true">
+ <section id="expiryAlertDialog" role="dialog" aria-modal="true" aria-labelledby="expiryAlertTitle" aria-describedby="expiryAlertLead">
+  <button id="expiryAlertClose" type="button" aria-label="Tutup peringatan">×</button>
+  <div class="alert-kicker">PENTING · PERINGATAN MASA AKTIF</div>
+  <div class="alert-symbol" aria-hidden="true">⏰</div>
+  <h2 id="expiryAlertTitle">Masa Aktif Segera Berakhir!</h2>
+  <p id="expiryAlertLead">Periksa paket yang perlu diperpanjang.</p>
+  <div id="expiryAlertItems"></div>
+  <div id="expiryAlertAdvice">Jangan sampai masa aktif akun terputus. Hubungi admin jika ingin memperpanjang paket.</div>
+  <div id="expiryAlertActions">
+   <button id="expiryAlertRenew" type="button">Pilih Paket Perpanjangan</button>
+   <button id="expiryAlertRead" type="button">Tandai Sudah Dibaca</button>
+  </div>
+  <div id="expiryAlertFoot">Tandai Sudah Dibaca menyembunyikan popup selama 1 jam. Setelah itu, pengingat akan muncul kembali jika paket masih perlu diperhatikan. Kamu juga bisa membukanya kapan saja dari bagian Pengingat Masa Aktif di beranda.</div>
+ </section>
+</div>
+
+
+<div id="renewalOverlay" class="renewal-overlay" aria-hidden="true">
+ <section class="renewal-dialog" role="dialog" aria-modal="true" aria-labelledby="renewalTitle">
+  <button type="button" class="renewal-x" id="renewalClose" aria-label="Tutup">×</button>
+  <div class="renewal-progress" aria-label="Tahap perpanjangan">
+   <div class="renewal-progress-step active" id="renewalProgress1"><span>1</span><small>Pilih Akun</small></div><i></i>
+   <div class="renewal-progress-step" id="renewalProgress2"><span>2</span><small>Pilih Paket</small></div><i></i>
+   <div class="renewal-progress-step" id="renewalProgress3"><span>3</span><small>Pembayaran</small></div>
+  </div>
+  <div class="renewal-step" id="renewalStepAccount">
+   <div class="renewal-kicker">RAZH STORE · PERPANJANGAN</div>
+   <h2 id="renewalTitle">Pilih Akun</h2>
+   <p class="renewal-sub">Pilih satu akun yang ingin diperpanjang. Periksa email, profil, dan tanggal kedaluwarsanya.</p>
+   <div id="renewalAccountCards" class="renewal-account-cards"></div>
+   <button type="button" class="renewal-primary" id="renewalAccountNext" disabled>Berikutnya · Pilih Paket</button>
+  </div>
+  <div class="renewal-step" id="renewalStepPackage" hidden>
+   <div class="renewal-kicker">RAZH STORE · PERPANJANGAN</div>
+   <h2>Pilih Paket</h2>
+   <p class="renewal-sub" id="renewalPackageSubtitle">Paket mengikuti jenis akun yang dipilih.</p>
+   <div id="renewalSelectedAccount" class="renewal-info"></div>
+   <div class="renewal-label">Pilih durasi perpanjangan</div>
+   <div id="renewalPackages" class="renewal-packages"></div>
+   <div class="renewal-total" id="renewalTotal">Pilih paket terlebih dahulu</div>
+   <button type="button" class="renewal-primary" id="renewalPackageNext" disabled>Berikutnya · Periksa Pesanan</button>
+   <button type="button" class="renewal-secondary" id="renewalPackageBack">Kembali Pilih Akun</button>
+  </div>
+  <div class="renewal-step" id="renewalStepCheckout" hidden>
+   <div class="renewal-kicker">RINGKASAN & PEMBAYARAN</div>
+   <h2>Periksa Pesanan</h2>
+   <p class="renewal-sub">Pastikan akun, paket, dan tanggal perpanjangan sudah benar sebelum membayar.</p>
+   <div id="renewalConfirmInfo" class="renewal-info"></div>
+   <div class="renewal-note">Tanggal baru dihitung dari tanggal kedaluwarsa lama jika akun masih aktif. Jika sudah kedaluwarsa, perhitungan dimulai dari tanggal hari ini. Masa aktif baru hanya diterapkan setelah admin memeriksa dan menyetujui pembayaran.</div>
+   <div class="renewal-pay-amount" id="renewalPayAmount"></div>
+   <img class="renewal-qris" id="renewalQrisImage" src="qris-razh.png" alt="Poster QRIS RAZH Store" />
+   <ol class="renewal-instructions"><li>Buka aplikasi m-banking atau e-wallet.</li><li>Pilih Scan QRIS dan pindai kode pada poster.</li><li>Pastikan nama merchant dan nominal sesuai.</li><li>Selesaikan pembayaran lalu screenshot bukti transaksi.</li></ol>
+   <div class="renewal-note"><strong>Penting:</strong> Pesanan belum diperpanjang otomatis. Admin akan memeriksa bukti pembayaran dan menyetujui perpanjangan secara manual.</div>
+   <button type="button" class="renewal-primary" id="renewalSendAdmin">Kirim Data & Bukti ke Admin WhatsApp</button>
+   <button type="button" class="renewal-secondary" id="renewalCheckoutBack">Kembali Pilih Paket</button>
+   <p class="renewal-sub">Setelah WhatsApp terbuka, lampirkan screenshot bukti pembayaran secara manual sebelum mengirim pesan.</p>
+  </div>
+ </section>
+</div>
+
+
+<footer>Pastikan data sesuai dengan perangkat dan paket yang kamu gunakan.<br><br>RAZH adalah layanan monitoring independen milik seller dan tidak berafiliasi dengan Netflix.</footer>
+<script>
+// ADMIN: Isi nomor WhatsApp admin di bawah, gunakan kode negara.
+// Contoh Indonesia: 6281234567890 (tanpa +, spasi, atau 0 di depan).
+const ADMIN_WHATSAPP = "6285177556287";
+
+const $ = id => document.getElementById(id);
+function setDashboardTab(tab,scroll=true){
+ const allowed=["home","monitoring","reminder","more"];if(!allowed.includes(tab))tab="home";
+ $("homeDashboard").dataset.tab=tab;
+ document.querySelectorAll(".bottom-nav-item").forEach(btn=>{
+  const on=btn.dataset.tab===tab;btn.classList.toggle("active",on);
+  if(on)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");
+ });
+ const titles={home:["Pantau masa aktif paket","Ringkasan layanan monitoring RAZH."],monitoring:["Riwayat Monitoring","Cari dan buka catatan pesanan di perangkat ini."],reminder:["Masa Aktif Paket","Pantau paket aktif, segera habis, atau sudah berakhir."],more:["Lainnya","Panduan dan informasi layanan RAZH Monitoring."]};
+ setPageHeading(titles[tab][0],titles[tab][1]);if(scroll)window.scrollTo({top:0,behavior:"smooth"});
+}
+function showDashboard(){ $("homeDashboard").classList.remove("hidden");$("bottomNav").classList.remove("hidden");setDashboardTab("home",false); }
+function hideDashboardNavigation(){ $("bottomNav").classList.add("hidden"); }
+let historyStatusFilter="all";
+function recordWarningWindow(record){
+ const duration=String(record.duration||"").trim();
+ let totalDays;
+ if(duration==="1 Bulan"||duration==="1 Tahun"){
+  const start=dateObj(record.orderDate),end=recordExpiryDate(record);
+  const fallback=duration==="1 Tahun"?365:30;
+  totalDays=start&&end?Math.max(1,Math.round((dateOnly(end)-dateOnly(start))/86400000)):fallback;
+ }else{
+  totalDays=parseInt(duration,10);
+ }
+ if(!Number.isFinite(totalDays)||totalDays<1)totalDays=30;
+ if(totalDays<=2)return 0;
+ if(totalDays<=7)return 1;
+ if(totalDays<=30)return 3;
+ return 7;
+}
+function recordDaysRemaining(record){
+ const expiry=recordExpiryDate(record);if(!expiry)return null;
+ return Math.round((dateOnly(expiry)-dateOnly(new Date()))/86400000);
+}
+function recordStatus(record){
+ const days=recordDaysRemaining(record);if(days===null)return "unknown";
+ if(days<0)return "expired";
+ return days<=recordWarningWindow(record)?"soon":"active";
+}
+function recordDevices(record){
+ if(Array.isArray(record?.devices)&&record.devices.length){
+  const valid=record.devices.filter(d=>d&&typeof d==="object"&&!Array.isArray(d)).slice(0,10);
+  if(valid.length)return valid;
+ }
+ const slot=Number(record?.deviceNumber)||0;
+ return [{slot,label:slot?`Perangkat ke-${slot}`:"Perangkat",loginDate:record?.loginDate||"",loginTime:record?.loginTime||"",timezone:record?.timezone||"",timezoneId:record?.timezoneId||"",device:record?.device||"",profile:record?.profile||""}];
+}
+function recordDeviceSummary(record){
+ return recordDevices(record).map((device,i)=>`${device.label||`Perangkat ${i+1}`}: ${device.device||"-"} · ${device.profile||"-"}`).join(" | ");
+}
+function buildMonitoringFormat(record){
+ if(record.message)return String(record.message);
+ const orderId=record.orderId||record.cloudId||record.id||"-";
+ const devices=recordDevices(record);
+ const deviceLines=devices.map((d,i)=>[
+  `▣ Tanggal Login: ${d.loginDate?fmtDate(d.loginDate):"-"}`,
+  `▣ Jam Login: ${d.loginTime||"-"} ${d.timezone||d.timezoneId||"-"}`,
+  `▣ ${record.accountType==="Semi Private"?`Device ke - ${Number(d.slot)||Number((String(d.label||"").match(/(\d+)/)||[])[1])||Number(record.deviceNumber)||i+1}`:"Device"}: ${d.device||"-"}`,
+  `▣ Profil: ${d.profile||"-"}`
+ ].join("\n")).join("\n");
+ return [
+  "🎬 FORMAT MONITORING",
+  `ID Order: ${orderId}`,
+  `Tanggal Order: ${record.orderDate?fmtDate(record.orderDate):"-"}`,
+  `Tanggal habis: ${record.expiry||"-"}`,
+  `No WA Kamu/Reseller: ${record.buyerWA||"-"}`,
+  `No WA Buyer/Pembeli: ${record.buyerContactWA||"-"}`,
+  deviceLines,
+  `Durasi: ${record.duration||"-"}`,
+  `Jenis Akun: ${record.accountType||"-"}`,
+  `Email Akun: ${record.email||"-"}`
+ ].join("\n");
+}
+function openHistoryStatus(status){
+ historyStatusFilter=status||"all";
+ setDashboardTab("monitoring");
+ if($("historySearch"))$("historySearch").value="";
+ renderHistory();
+}
+const todayISO = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+function generateOrderId(){
+ const now=new Date();
+ const datePart=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}`;
+ const used=new Set();
+ try{getHistory().forEach(r=>{const id=String(r.orderId||r.cloudId||r.id||"");if(id)used.add(id);});}catch(e){}
+ for(let i=0;i<1000;i++){
+  let random=0;
+  try{const bytes=new Uint16Array(1);crypto.getRandomValues(bytes);random=bytes[0]%10000;}catch(e){random=Math.floor(Math.random()*10000)}
+  const candidate=`RZH-${datePart}${String(random).padStart(4,"0")}`;
+  if(!used.has(candidate))return candidate;
+ }
+ return `RZH-${datePart}${String(Date.now()%10000).padStart(4,"0")}`;
+}
+const timezoneOffsetFormatterCache=new Map();
+const timezonePartsFormatterCache=new Map();
+function getUtcOffsetLabel(zone,date=new Date()){
+ try{
+  let formatter=timezoneOffsetFormatterCache.get(zone);
+  if(!formatter){formatter=new Intl.DateTimeFormat("en-US",{timeZone:zone,timeZoneName:"longOffset",hour:"2-digit"});timezoneOffsetFormatterCache.set(zone,formatter);}
+  const parts=formatter.formatToParts(date);
+  const raw=parts.find(p=>p.type==="timeZoneName")?.value||"GMT";
+  if(raw==="GMT"||raw==="UTC")return "UTC+00:00";
+  return raw.replace("GMT","UTC").replace("−","-");
+ }catch(e){
+  try{
+   let formatter=timezonePartsFormatterCache.get(zone);
+   if(!formatter){formatter=new Intl.DateTimeFormat("en-GB",{timeZone:zone,calendar:"gregory",numberingSystem:"latn",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});timezonePartsFormatterCache.set(zone,formatter);}
+   const instant=Math.floor(date.getTime()/60000)*60000;
+   const parts=Object.fromEntries(formatter.formatToParts(new Date(instant)).map(part=>[part.type,part.value]));
+   const represented=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute));
+   const minutes=Math.round((represented-instant)/60000);
+   const sign=minutes<0?"-":"+",abs=Math.abs(minutes);
+   return `UTC${sign}${String(Math.floor(abs/60)).padStart(2,"0")}:${String(abs%60).padStart(2,"0")}`;
+  }catch(fallbackError){return "";}
+ }
+}
+function detectDeviceTimezone(){
+ try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Jakarta";}
+ catch(e){return "Asia/Jakarta";}
+}
+function getTimezoneOptions(){
+ let zones=[];
+ try{if(typeof Intl.supportedValuesOf==="function")zones=Intl.supportedValuesOf("timeZone");}catch(e){}
+ // Fallback IANA database for browsers without Intl.supportedValuesOf.
+ if(!zones.length)zones=["Africa/Abidjan","Africa/Accra","Africa/Addis_Ababa","Africa/Algiers","Africa/Asmara","Africa/Asmera","Africa/Bamako","Africa/Bangui","Africa/Banjul","Africa/Bissau","Africa/Blantyre","Africa/Brazzaville","Africa/Bujumbura","Africa/Cairo","Africa/Casablanca","Africa/Ceuta","Africa/Conakry","Africa/Dakar","Africa/Dar_es_Salaam","Africa/Djibouti","Africa/Douala","Africa/El_Aaiun","Africa/Freetown","Africa/Gaborone","Africa/Harare","Africa/Johannesburg","Africa/Juba","Africa/Kampala","Africa/Khartoum","Africa/Kigali","Africa/Kinshasa","Africa/Lagos","Africa/Libreville","Africa/Lome","Africa/Luanda","Africa/Lubumbashi","Africa/Lusaka","Africa/Malabo","Africa/Maputo","Africa/Maseru","Africa/Mbabane","Africa/Mogadishu","Africa/Monrovia","Africa/Nairobi","Africa/Ndjamena","Africa/Niamey","Africa/Nouakchott","Africa/Ouagadougou","Africa/Porto-Novo","Africa/Sao_Tome","Africa/Timbuktu","Africa/Tripoli","Africa/Tunis","Africa/Windhoek","America/Adak","America/Anchorage","America/Anguilla","America/Antigua","America/Araguaina","America/Argentina/Buenos_Aires","America/Argentina/Catamarca","America/Argentina/ComodRivadavia","America/Argentina/Cordoba","America/Argentina/Jujuy","America/Argentina/La_Rioja","America/Argentina/Mendoza","America/Argentina/Rio_Gallegos","America/Argentina/Salta","America/Argentina/San_Juan","America/Argentina/San_Luis","America/Argentina/Tucuman","America/Argentina/Ushuaia","America/Aruba","America/Asuncion","America/Atikokan","America/Atka","America/Bahia","America/Bahia_Banderas","America/Barbados","America/Belem","America/Belize","America/Blanc-Sablon","America/Boa_Vista","America/Bogota","America/Boise","America/Buenos_Aires","America/Cambridge_Bay","America/Campo_Grande","America/Cancun","America/Caracas","America/Catamarca","America/Cayenne","America/Cayman","America/Chicago","America/Chihuahua","America/Ciudad_Juarez","America/Coral_Harbour","America/Cordoba","America/Costa_Rica","America/Coyhaique","America/Creston","America/Cuiaba","America/Curacao","America/Danmarkshavn","America/Dawson","America/Dawson_Creek","America/Denver","America/Detroit","America/Dominica","America/Edmonton","America/Eirunepe","America/El_Salvador","America/Ensenada","America/Fort_Nelson","America/Fort_Wayne","America/Fortaleza","America/Glace_Bay","America/Godthab","America/Goose_Bay","America/Grand_Turk","America/Grenada","America/Guadeloupe","America/Guatemala","America/Guayaquil","America/Guyana","America/Halifax","America/Havana","America/Hermosillo","America/Indiana/Indianapolis","America/Indiana/Knox","America/Indiana/Marengo","America/Indiana/Petersburg","America/Indiana/Tell_City","America/Indiana/Vevay","America/Indiana/Vincennes","America/Indiana/Winamac","America/Indianapolis","America/Inuvik","America/Iqaluit","America/Jamaica","America/Jujuy","America/Juneau","America/Kentucky/Louisville","America/Kentucky/Monticello","America/Knox_IN","America/Kralendijk","America/La_Paz","America/Lima","America/Los_Angeles","America/Louisville","America/Lower_Princes","America/Maceio","America/Managua","America/Manaus","America/Marigot","America/Martinique","America/Matamoros","America/Mazatlan","America/Mendoza","America/Menominee","America/Merida","America/Metlakatla","America/Mexico_City","America/Miquelon","America/Moncton","America/Monterrey","America/Montevideo","America/Montreal","America/Montserrat","America/Nassau","America/New_York","America/Nipigon","America/Nome","America/Noronha","America/North_Dakota/Beulah","America/North_Dakota/Center","America/North_Dakota/New_Salem","America/Nuuk","America/Ojinaga","America/Panama","America/Pangnirtung","America/Paramaribo","America/Phoenix","America/Port-au-Prince","America/Port_of_Spain","America/Porto_Acre","America/Porto_Velho","America/Puerto_Rico","America/Punta_Arenas","America/Rainy_River","America/Rankin_Inlet","America/Recife","America/Regina","America/Resolute","America/Rio_Branco","America/Rosario","America/Santa_Isabel","America/Santarem","America/Santiago","America/Santo_Domingo","America/Sao_Paulo","America/Scoresbysund","America/Shiprock","America/Sitka","America/St_Barthelemy","America/St_Johns","America/St_Kitts","America/St_Lucia","America/St_Thomas","America/St_Vincent","America/Swift_Current","America/Tegucigalpa","America/Thule","America/Thunder_Bay","America/Tijuana","America/Toronto","America/Tortola","America/Vancouver","America/Virgin","America/Whitehorse","America/Winnipeg","America/Yakutat","America/Yellowknife","Antarctica/Casey","Antarctica/Davis","Antarctica/DumontDUrville","Antarctica/Macquarie","Antarctica/Mawson","Antarctica/McMurdo","Antarctica/Palmer","Antarctica/Rothera","Antarctica/South_Pole","Antarctica/Syowa","Antarctica/Troll","Antarctica/Vostok","Arctic/Longyearbyen","Asia/Aden","Asia/Almaty","Asia/Amman","Asia/Anadyr","Asia/Aqtau","Asia/Aqtobe","Asia/Ashgabat","Asia/Ashkhabad","Asia/Atyrau","Asia/Baghdad","Asia/Bahrain","Asia/Baku","Asia/Bangkok","Asia/Barnaul","Asia/Beirut","Asia/Bishkek","Asia/Brunei","Asia/Calcutta","Asia/Chita","Asia/Choibalsan","Asia/Chongqing","Asia/Chungking","Asia/Colombo","Asia/Dacca","Asia/Damascus","Asia/Dhaka","Asia/Dili","Asia/Dubai","Asia/Dushanbe","Asia/Famagusta","Asia/Gaza","Asia/Harbin","Asia/Hebron","Asia/Ho_Chi_Minh","Asia/Hong_Kong","Asia/Hovd","Asia/Irkutsk","Asia/Istanbul","Asia/Jakarta","Asia/Jayapura","Asia/Jerusalem","Asia/Kabul","Asia/Kamchatka","Asia/Karachi","Asia/Kashgar","Asia/Kathmandu","Asia/Katmandu","Asia/Khandyga","Asia/Kolkata","Asia/Krasnoyarsk","Asia/Kuala_Lumpur","Asia/Kuching","Asia/Kuwait","Asia/Macao","Asia/Macau","Asia/Magadan","Asia/Makassar","Asia/Manila","Asia/Muscat","Asia/Nicosia","Asia/Novokuznetsk","Asia/Novosibirsk","Asia/Omsk","Asia/Oral","Asia/Phnom_Penh","Asia/Pontianak","Asia/Pyongyang","Asia/Qatar","Asia/Qostanay","Asia/Qyzylorda","Asia/Rangoon","Asia/Riyadh","Asia/Saigon","Asia/Sakhalin","Asia/Samarkand","Asia/Seoul","Asia/Shanghai","Asia/Singapore","Asia/Srednekolymsk","Asia/Taipei","Asia/Tashkent","Asia/Tbilisi","Asia/Tehran","Asia/Tel_Aviv","Asia/Thimbu","Asia/Thimphu","Asia/Tokyo","Asia/Tomsk","Asia/Ujung_Pandang","Asia/Ulaanbaatar","Asia/Ulan_Bator","Asia/Urumqi","Asia/Ust-Nera","Asia/Vientiane","Asia/Vladivostok","Asia/Yakutsk","Asia/Yangon","Asia/Yekaterinburg","Asia/Yerevan","Atlantic/Azores","Atlantic/Bermuda","Atlantic/Canary","Atlantic/Cape_Verde","Atlantic/Faeroe","Atlantic/Faroe","Atlantic/Jan_Mayen","Atlantic/Madeira","Atlantic/Reykjavik","Atlantic/South_Georgia","Atlantic/St_Helena","Atlantic/Stanley","Australia/ACT","Australia/Adelaide","Australia/Brisbane","Australia/Broken_Hill","Australia/Canberra","Australia/Currie","Australia/Darwin","Australia/Eucla","Australia/Hobart","Australia/LHI","Australia/Lindeman","Australia/Lord_Howe","Australia/Melbourne","Australia/NSW","Australia/North","Australia/Perth","Australia/Queensland","Australia/South","Australia/Sydney","Australia/Tasmania","Australia/Victoria","Australia/West","Australia/Yancowinna","Brazil/Acre","Brazil/DeNoronha","Brazil/East","Brazil/West","CET","CST6CDT","Canada/Atlantic","Canada/Central","Canada/Eastern","Canada/Mountain","Canada/Newfoundland","Canada/Pacific","Canada/Saskatchewan","Canada/Yukon","Chile/Continental","Chile/EasterIsland","Cuba","EET","EST","EST5EDT","Egypt","Eire","Etc/GMT","Etc/GMT+0","Etc/GMT+1","Etc/GMT+10","Etc/GMT+11","Etc/GMT+12","Etc/GMT+2","Etc/GMT+3","Etc/GMT+4","Etc/GMT+5","Etc/GMT+6","Etc/GMT+7","Etc/GMT+8","Etc/GMT+9","Etc/GMT-0","Etc/GMT-1","Etc/GMT-10","Etc/GMT-11","Etc/GMT-12","Etc/GMT-13","Etc/GMT-14","Etc/GMT-2","Etc/GMT-3","Etc/GMT-4","Etc/GMT-5","Etc/GMT-6","Etc/GMT-7","Etc/GMT-8","Etc/GMT-9","Etc/GMT0","Etc/Greenwich","Etc/UCT","Etc/UTC","Etc/Universal","Etc/Zulu","Europe/Amsterdam","Europe/Andorra","Europe/Astrakhan","Europe/Athens","Europe/Belfast","Europe/Belgrade","Europe/Berlin","Europe/Bratislava","Europe/Brussels","Europe/Bucharest","Europe/Budapest","Europe/Busingen","Europe/Chisinau","Europe/Copenhagen","Europe/Dublin","Europe/Gibraltar","Europe/Guernsey","Europe/Helsinki","Europe/Isle_of_Man","Europe/Istanbul","Europe/Jersey","Europe/Kaliningrad","Europe/Kiev","Europe/Kirov","Europe/Kyiv","Europe/Lisbon","Europe/Ljubljana","Europe/London","Europe/Luxembourg","Europe/Madrid","Europe/Malta","Europe/Mariehamn","Europe/Minsk","Europe/Monaco","Europe/Moscow","Europe/Nicosia","Europe/Oslo","Europe/Paris","Europe/Podgorica","Europe/Prague","Europe/Riga","Europe/Rome","Europe/Samara","Europe/San_Marino","Europe/Sarajevo","Europe/Saratov","Europe/Simferopol","Europe/Skopje","Europe/Sofia","Europe/Stockholm","Europe/Tallinn","Europe/Tirane","Europe/Tiraspol","Europe/Ulyanovsk","Europe/Uzhgorod","Europe/Vaduz","Europe/Vatican","Europe/Vienna","Europe/Vilnius","Europe/Volgograd","Europe/Warsaw","Europe/Zagreb","Europe/Zaporozhye","Europe/Zurich","GB","GB-Eire","GMT","GMT+0","GMT-0","GMT0","Greenwich","HST","Hongkong","Iceland","Indian/Antananarivo","Indian/Chagos","Indian/Christmas","Indian/Cocos","Indian/Comoro","Indian/Kerguelen","Indian/Mahe","Indian/Maldives","Indian/Mauritius","Indian/Mayotte","Indian/Reunion","Iran","Israel","Jamaica","Japan","Kwajalein","Libya","MET","MST","MST7MDT","Mexico/BajaNorte","Mexico/BajaSur","Mexico/General","NZ","NZ-CHAT","Navajo","PRC","PST8PDT","Pacific/Apia","Pacific/Auckland","Pacific/Bougainville","Pacific/Chatham","Pacific/Chuuk","Pacific/Easter","Pacific/Efate","Pacific/Enderbury","Pacific/Fakaofo","Pacific/Fiji","Pacific/Funafuti","Pacific/Galapagos","Pacific/Gambier","Pacific/Guadalcanal","Pacific/Guam","Pacific/Honolulu","Pacific/Johnston","Pacific/Kanton","Pacific/Kiritimati","Pacific/Kosrae","Pacific/Kwajalein","Pacific/Majuro","Pacific/Marquesas","Pacific/Midway","Pacific/Nauru","Pacific/Niue","Pacific/Norfolk","Pacific/Noumea","Pacific/Pago_Pago","Pacific/Palau","Pacific/Pitcairn","Pacific/Pohnpei","Pacific/Ponape","Pacific/Port_Moresby","Pacific/Rarotonga","Pacific/Saipan","Pacific/Samoa","Pacific/Tahiti","Pacific/Tarawa","Pacific/Tongatapu","Pacific/Truk","Pacific/Wake","Pacific/Wallis","Pacific/Yap","Poland","Portugal","ROC","ROK","Singapore","Turkey","UCT","US/Alaska","US/Aleutian","US/Arizona","US/Central","US/East-Indiana","US/Eastern","US/Hawaii","US/Indiana-Starke","US/Michigan","US/Mountain","US/Pacific","US/Samoa","UTC","Universal","W-SU","WET","Zulu"];
+ const deviceZone=detectDeviceTimezone();
+ if(deviceZone&&!zones.includes(deviceZone))zones.push(deviceZone);
+ // Keep only zones understood by this browser's Intl implementation.
+ zones=zones.filter(zone=>{try{new Intl.DateTimeFormat("en-US",{timeZone:zone});return true;}catch(e){return false;}});
+ return [...new Set(zones)].sort((a,b)=>a.localeCompare(b));
+}
+const detectedTimezone=detectDeviceTimezone();
+const timezoneOptions=getTimezoneOptions();
+const timezoneWallFormatterCache=new Map();
+const timezoneDisplayCache=new Map();
+function getLoginInstantForZone(zone,dateValue,timeValue){
+ const date=dateObj(dateValue);
+ if(!date)return new Date();
+ const match=String(timeValue||"00.00").match(/^([01]\d|2[0-3])[.:]([0-5]\d)$/);
+ const hour=match?Number(match[1]):12,minute=match?Number(match[2]):0;
+ const targetWall=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),hour,minute);
+ let candidate=targetWall;
+ try{
+  let formatter=timezoneWallFormatterCache.get(zone);
+  if(!formatter){formatter=new Intl.DateTimeFormat("en-GB",{timeZone:zone,calendar:"gregory",numberingSystem:"latn",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});timezoneWallFormatterCache.set(zone,formatter);}
+  for(let i=0;i<4;i++){
+   const parts=Object.fromEntries(formatter.formatToParts(new Date(candidate)).map(part=>[part.type,part.value]));
+   const represented=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute));
+   const correction=targetWall-represented;
+   if(!correction)break;
+   candidate+=correction;
+  }
+ }catch(e){return new Date(targetWall);}
+ return new Date(candidate);
+}
+function timezoneDisplay(zone,dateValue,timeValue){
+ const dateKey=dateValue||todayISO();
+ const timeKey=timeValue||"12.00";
+ const cacheKey=`${zone}|${dateKey}|${timeKey}`;
+ if(timezoneDisplayCache.has(cacheKey))return timezoneDisplayCache.get(cacheKey);
+ const at=dateValue?getLoginInstantForZone(zone,dateValue,timeValue):new Date();
+ const offset=getUtcOffsetLabel(zone,at);
+ const label=offset?`${zone} (${offset})` : zone;
+ if(timezoneDisplayCache.size>1500)timezoneDisplayCache.clear();
+ timezoneDisplayCache.set(cacheKey,label);
+ return label;
+}
+const initialTimezone=detectedTimezone;
+const initialCustomTimezone="";
+const data = {accountType:"",deviceNumber:"",duration:"",customDurationDays:"",email:"",customEmail:"",orderDate:todayISO(),loginDate:todayISO(),loginTime:"",loginTimezone:initialTimezone,customTimezone:initialCustomTimezone,device:"",profile:"",customProfile:"",buyerWA:"",buyerContactWA:"",cloudId:""};
+let steps = [];
+let index = 0;
+let lastAdvanceAt = 0;
+let message = "";
+
+function dateObj(v){
+ if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+ const [y,m,d]=v.split("-").map(Number);
+ if(m<1||m>12||d<1||d>31)return null;
+ const date=new Date(0);date.setHours(0,0,0,0);date.setFullYear(y,m-1,d);
+ if(date.getFullYear()!==y||date.getMonth()!==m-1||date.getDate()!==d)return null;
+ return date;
+}
+function fmtDate(v){const d=dateObj(v);return d?d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"-"}
+function addCalendarMonthsClamped(start,months){
+ const result=new Date(start.getTime());result.setDate(1);result.setMonth(result.getMonth()+months);
+ const lastDay=new Date(result.getFullYear(),result.getMonth()+1,0).getDate();
+ result.setDate(Math.min(start.getDate(),lastDay));return result;
+}
+function addCalendarYearsClamped(start,years){
+ const result=new Date(start.getTime());result.setDate(1);result.setFullYear(result.getFullYear()+years);
+ const lastDay=new Date(result.getFullYear(),result.getMonth()+1,0).getDate();
+ result.setDate(Math.min(start.getDate(),lastDay));return result;
+}
+function addDurationToDate(start,duration){
+ if(!(start instanceof Date)||Number.isNaN(start.getTime()))return null;
+ const d=new Date(start.getTime());d.setHours(0,0,0,0);
+ if(duration==="1 Bulan")return addCalendarMonthsClamped(d,1);
+ if(duration==="1 Tahun")return addCalendarYearsClamped(d,1);
+ const match=String(duration||"").match(/^(\d+)\s*(?:Hari)?$/i);
+ const days=match?Number(match[1]):Number.NaN;
+ if(!Number.isInteger(days)||days<1||days>365)return null;
+ d.setDate(d.getDate()+days);return d;
+}
+function endDate(){return addDurationToDate(dateObj(data.orderDate),data.duration)||""}
+function calculateExpiry(dateValue){return addDurationToDate(dateObj(dateValue),data.duration)}
+function expiryText(){
+ const d=calculateExpiry(data.orderDate);
+ return d?d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"-";
+}
+function buildSteps(){
+ steps=[
+  {key:"accountType",title:"Pilih jenis akun",sub:"Pilih jenis paket Netflix yang kamu beli.",type:"select",options:[["Sharing (1P2U)","Sharing — 1P2U"],["Semi Private","Semi Private"]]},
+  ...(data.accountType==="Semi Private"?[{key:"deviceNumber",title:"Login perangkat ke berapa?",sub:"Pilih urutan perangkat yang sedang kamu daftarkan untuk paket Semi Private.",type:"select",options:[["1","Perangkat ke-1"],["2","Perangkat ke-2"]]}]:[]),
+  {key:"duration",title:"Pilih durasi paket",sub:"Pilih durasi yang tersedia atau pilih Custom untuk mengisi jumlah hari sendiri.",type:"select",options:data.accountType==="Semi Private"?[["7 Hari","7 Hari"],["1 Bulan","1 Bulan"],["1 Tahun","1 Tahun"],["Custom","Custom — isi sendiri"]]:[["1 Hari","1 Hari"],["2 Hari","2 Hari"],["3 Hari","3 Hari"],["5 Hari","5 Hari"],["7 Hari","7 Hari"],["1 Bulan","1 Bulan"],["1 Tahun","1 Tahun"],["Custom","Custom — isi sendiri"]]},
+  ...((data.duration==="Custom"||data.customDurationDays)?[{key:"customDurationDays",title:"Masukkan durasi custom",sub:"Isi jumlah hari masa aktif paket (1–365 hari). Contoh: 10.",type:"number",placeholder:"Jumlah hari",min:1,max:365}]:[]),
+  {key:"email",title:"Pilih email akun",sub:"Pilih email yang diberikan seller. Jika tidak ada di daftar, pilih Lainnya.",type:"select",options:data.accountType==="Semi Private"?[["razhh.netflix5@gmail.com","razhh.netflix5@gmail.com"],["Lainnya","Lainnya (isi sendiri)"]]:[["razh.netflix@gmail.com","razh.netflix@gmail.com"],["razhh.netflix3@gmail.com","razhh.netflix3@gmail.com"],["razhh.netflix5@gmail.com","razhh.netflix5@gmail.com"],["Lainnya","Lainnya (isi sendiri)"]]}
+ ];
+ if(data.email==="Lainnya") steps.push({key:"customEmail",title:"Masukkan email akun",sub:"Ketik alamat email akun yang diberikan seller.",type:"email",placeholder:"contoh@email.com"});
+ steps.push({key:"orderDate",title:"Tanggal order",sub:"Masukkan tanggal kamu melakukan pemesanan.",type:"date"});
+ const slots=data.accountType==="Semi Private"?[Number(data.deviceNumber)||1]:[0];
+ slots.forEach(slot=>{
+  const suffix=slot?String(slot):"",prefix=slot?`Perangkat ${slot} · `:"";
+  const k=name=>name+suffix;
+  steps.push(
+   {key:k("loginDate"),title:prefix+"Tanggal login",sub:"Masukkan tanggal pertama kali login pada perangkat ini.",type:"date",deviceSlot:slot},
+   {key:k("loginTime"),title:prefix+"Jam login",sub:"Masukkan jam saat pertama kali login. Ketik 4 angka, misalnya 1848, atau format 18.48.",type:"text",placeholder:"Contoh: 22.22 atau 2222",deviceSlot:slot},
+   {key:k("loginTimezone"),title:prefix+"Zona waktu saat login",sub:"Daftar zona waktu dunia. Pilihan awal otomatis mengikuti zona waktu perangkat ini; ubah jika login dilakukan di lokasi lain.",type:"select",options:timezoneOptions.map(zone=>[zone,timezoneDisplay(zone)]),deviceSlot:slot}
+   );
+  steps.push(
+   {key:k("device"),title:prefix+"Perangkat yang digunakan",sub:"Tuliskan merek dan tipe perangkat, bukan hanya jenisnya.",type:"text",placeholder:"Contoh: Samsung A15",deviceSlot:slot},
+   {key:k("profile"),title:prefix+"Pilih profil Netflix",sub:"Pilih profil yang diberikan seller. Jika nama profil berbeda, pilih Lainnya.",type:"select",options:[["#razh - 1","#razh - 1"],["#razh - 2","#razh - 2"],["#razh - 3","#razh - 3"],["#razh - 4","#razh - 4"],["#razh - 5","#razh - 5"],["Lainnya","Lainnya (isi sendiri)"]],deviceSlot:slot}
+  );
+  if(data[k("profile")] === "Lainnya") steps.push({key:k("customProfile"),title:prefix+"Masukkan nama profil",sub:"Tuliskan nama profil sesuai yang diberikan seller.",type:"text",placeholder:"Contoh: Profil keluarga",deviceSlot:slot});
+ });
+ steps.push(
+  {key:"buyerWA",title:"Nomor WhatsApp kamu",sub:"Opsional. Isi nomor WhatsApp reseller atau kontak kamu sendiri agar admin mudah menghubungimu.",type:"tel",optional:true,placeholder:"Contoh: 081234567890"},
+  {key:"buyerContactWA",title:"Nomor WhatsApp buyer / pembeli",sub:"Opsional. Isi nomor WhatsApp pelanggan jika kamu reseller. Jika paket dibeli untuk dipakai sendiri, bagian ini boleh dikosongkan.",type:"tel",optional:true,placeholder:"Nomor WhatsApp buyer/pembeli"}
+ );
+}
+function deviceData(slot){
+ const suffix=slot?String(slot):"";
+ const timezoneId=data["loginTimezone"+suffix]||detectedTimezone;
+ const loginDate=data["loginDate"+suffix]||"";
+ const loginTime=data["loginTime"+suffix]||"";
+ return {slot:slot||0,label:slot?`Perangkat ke-${slot}`:"Perangkat",loginDate,loginTime,timezoneId,timezone:timezoneDisplay(timezoneId,loginDate,loginTime),device:data["device"+suffix]||"",profile:(data["profile"+suffix]==="Lainnya"?data["customProfile"+suffix]:data["profile"+suffix])||""};
+}
+function allDeviceData(){
+ if(data.accountType!=="Semi Private") return [deviceData(0)];
+ const selected=Math.max(1,Math.min(2,Number(data.deviceNumber)||1));
+ return [deviceData(selected)];
+}
+
+function renderStep(){
+ setPageHeading("Isi data monitoring", "Isi satu per satu. Setelah semua lengkap, periksa kembali sebelum mengirim ke admin.");
+ buildSteps();
+ if(index>=steps.length){showReview();return}
+ const s=steps[index],area=$("fieldArea");
+ $("stepKicker").textContent=`LANGKAH ${String(index+1).padStart(2,"0")}`;
+ $("question").textContent=s.title;
+ $("sub").textContent=s.sub;
+ $("progressLabel").textContent="PENGISIAN DATA";
+ $("progressCount").textContent=`${index+1} dari ${steps.length}`;
+ $("progressBar").style.width=`${((index+1)/steps.length)*100}%`;
+ $("backBtn").classList.toggle("hidden",index===0);
+ $("nextBtn").textContent=s.optional?"Lewati / Lanjutkan":"Lanjutkan";
+ $("errorBox").style.display="none";
+ area.innerHTML="";
+ const wrap=document.createElement("div");wrap.className="field";
+ const label=document.createElement("label");label.htmlFor="currentInput";label.textContent=s.title+(s.optional?" (opsional)":"");wrap.appendChild(label);
+ let el;
+ if(s.type==="select"){
+  el=document.createElement("select");const empty=document.createElement("option");empty.value="";empty.textContent="Pilih salah satu";el.appendChild(empty);
+  s.options.forEach(([value,text])=>{const o=document.createElement("option");o.value=value;o.textContent=text;el.appendChild(o)});
+ }else{
+  el=document.createElement("input");el.type=s.type;el.placeholder=s.placeholder||"";
+  if(s.type==="date" && !data[s.key]) el.value=todayISO();
+  if(s.type==="number"){el.min=String(s.min||1);el.max=String(s.max||365);el.step="1";el.inputMode="numeric";}
+  if(s.type==="email") el.autocomplete="email";
+  if(s.type==="tel") el.inputMode="tel";
+ }
+ el.id="currentInput";el.dataset.stepKey=s.key;
+  if(/^loginTimezone[12]?$/.test(s.key)){
+   const saved=data[s.key]||initialTimezone;
+   el.value=[...el.options].some(o=>o.value===saved)?saved:initialTimezone;
+   data[s.key]=el.value;
+  }else{el.value=data[s.key]||el.value||"";}
+  if(s.key==="duration"&&data.customDurationDays)el.value="Custom";
+ el.addEventListener("input",()=>{$("errorBox").style.display="none";$("errorBox").textContent="";});
+ el.addEventListener("change",()=>{$("errorBox").style.display="none";$("errorBox").textContent="";});
+ if(s.type==="date"){
+  el.max=todayISO();
+  if((s.key==="loginDate"||/^loginDate[12]$/.test(s.key)) && data.orderDate) el.min=data.orderDate;
+ }
+ el.required=!s.optional;
+ wrap.appendChild(el);
+ if(s.key==="deviceNumber"){const hint=document.createElement("p");hint.className="hint";hint.textContent="Pilih Perangkat ke-1 atau Perangkat ke-2 sesuai urutan login yang sedang kamu daftarkan.";wrap.appendChild(hint);}
+ if(s.key==="orderDate"){
+  const calc=document.createElement("div");
+  calc.id="expiryCalculator";
+  calc.style.cssText="margin-top:12px;padding:13px;border:1px solid #d9eee1;background:#f5fff8;border-radius:12px";
+  const updateCalc=()=>{
+   const d=calculateExpiry(el.value);
+   calc.innerHTML=d
+    ? `<div style="font-size:11px;color:#55735f;font-weight:750">KALKULATOR TANGGAL HABIS</div><div style="font-size:12px;color:#55735f;margin-top:5px">Tanggal mulai paket: <b>${escapeHTML(fmtDate(el.value))}</b></div><div style="font-size:16px;color:#176b3d;font-weight:850;margin-top:4px">Tanggal habis: ${escapeHTML(d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}))}</div><div style="font-size:11px;color:#55735f;margin-top:4px">Dihitung dari tanggal order + durasi ${escapeHTML(data.duration)}.</div>`
+    : `<div style="font-size:12px;color:#755018">Pilih tanggal order untuk menghitung tanggal habis.</div>`;
+  };
+  updateCalc();
+  el.addEventListener("input",updateCalc);
+  wrap.appendChild(calc);
+  const hint=document.createElement("p");hint.className="hint";hint.textContent="Tanggal mulai paket mengikuti tanggal order. Tanggal login dicatat terpisah dan tidak mengubah perhitungan tanggal habis.";wrap.appendChild(hint);
+ }
+ if(s.key==="loginTime"||/^loginTime[12]$/.test(s.key)){
+  // Numeric keypad is available on iPhone; four digits (HHMM) are accepted
+  // so users do not need a colon or period key.
+  el.setAttribute("inputmode","numeric");
+  el.setAttribute("pattern","[0-9:.]*");
+  el.setAttribute("maxlength","5");
+  el.setAttribute("autocomplete","off");
+  const hint=document.createElement("p");
+  hint.className="hint";
+  hint.textContent="Pakai iPhone? Ketik 4 angka saja, misalnya 1848. Sistem akan membacanya sebagai 18:48.";
+  wrap.appendChild(hint);
+ }
+ if(s.optional){const hint=document.createElement("div");hint.className="optional";hint.textContent="Boleh dikosongkan. Tekan “Lewati / Lanjutkan” jika tidak ingin mengisi nomor WhatsApp.";wrap.appendChild(hint)}
+ if(s.key==="orderDate"||s.key==="loginDate"||/^loginDate[12]$/.test(s.key)){const h=document.createElement("p");h.className="hint";h.textContent="Contoh: pilih tanggal dari kalender.";wrap.appendChild(h)}
+ area.appendChild(wrap);
+ el.focus();
+}
+function setError(t){$("errorBox").textContent=t;$("errorBox").style.display="block"}
+function advance(){
+ const now=Date.now();
+ // Prevent a rapid double tap from advancing past an automatically prefilled/optional step.
+ if(now-lastAdvanceAt<350)return;
+ buildSteps();
+ const s=steps[index],el=$("currentInput");
+ if(!s||!el)return;
+ const v=String(el.value||"").trim();
+ if(!s.optional&&!v){setError("Kolom ini wajib diisi sebelum lanjut.");el.focus();return}
+ if(s.key==="customEmail"&&v&&!el.checkValidity()){setError("Format email belum valid. Periksa kembali.");el.focus();return}
+ if(s.key==="customDurationDays"){
+  const days=Number(v);
+  if(!Number.isInteger(days)||days<1||days>365){setError("Masukkan durasi berupa bilangan bulat 1 sampai 365 hari.");el.focus();return}
+  data.customDurationDays=String(days);data.duration=`${days} Hari`;
+ }
+ if(/^customTimezone[12]?$/.test(s.key)&&!v){setError("Tuliskan zona waktu kamu, misalnya CET (UTC+1) atau London (GMT/BST).");el.focus();return}
+ let valueToSave=v;
+ // Validasi jam hanya untuk field jam yang tepat; loginTimezone tidak akan cocok.
+ if(s.key==="loginTime"||/^loginTime[12]$/.test(s.key)){
+  let normalized=v.replace(":",".");
+  if(/^\d{4}$/.test(normalized)) normalized=normalized.slice(0,2)+"."+normalized.slice(2);
+  if(!/^([01]\d|2[0-3])\.[0-5]\d$/.test(normalized)){
+   setError("Masukkan jam yang benar. Ketik 4 angka (contoh 2222) atau format 22.22.");el.focus();return;
+  }
+  valueToSave=normalized;
+ }
+ const isLoginDate=s.key==="loginDate"||/^loginDate[12]$/.test(s.key);
+ if((s.key==="orderDate"||isLoginDate)&&v>todayISO()){setError("Tanggal tidak boleh melebihi tanggal hari ini.");el.focus();return}
+ if(isLoginDate&&data.orderDate&&v<data.orderDate){setError("Tanggal login tidak boleh lebih awal dari tanggal order.");el.focus();return}
+ if((s.key==="buyerWA"||s.key==="buyerContactWA")&&v){const digits=v.replace(/\D/g,"");if(!/^[0-9+\s().-]+$/.test(v)||digits.length<8||digits.length>15){setError("Nomor WhatsApp hanya boleh berisi angka dan tanda +, spasi, kurung, titik, atau strip (8–15 angka).");el.focus();return}}
+ lastAdvanceAt=now;
+ if(/^profile[12]?$/.test(s.key)&&v==="Lainnya")data[s.key.replace("profile","customProfile") ]="";
+ if(s.key==="email"&&v==="Lainnya")data.customEmail="";
+ const prevValue=data[s.key];data[s.key]=valueToSave;
+ if(s.key==="duration"&&v!=="Custom")data.customDurationDays="";
+ if(s.key==="accountType"&&prevValue!==valueToSave){
+  data.duration="";data.customDurationDays="";data.email="";data.customEmail="";data.deviceNumber="";
+ }
+ if(s.key==="deviceNumber"&&prevValue!==valueToSave){
+  // Reset field perangkat agar data lama dari pilihan 1/2 perangkat tidak ikut terkirim.
+  [1,2].forEach(n=>["loginDate","loginTime","loginTimezone","customTimezone","device","profile","customProfile"].forEach(k=>{data[k+n]=k==="loginDate"?todayISO():k==="loginTimezone"?initialTimezone:""}));
+ }
+ if(s.key==="email"&&v!=="Lainnya")data.customEmail="";
+ if(/^profile[12]?$/.test(s.key)&&v!=="Lainnya")data[s.key.replace("profile","customProfile") ]="";
+ if(/^loginTimezone[12]?$/.test(s.key))data[s.key.replace("loginTimezone","customTimezone") ]="";
+ index++;
+ buildSteps();
+ if(index>=steps.length)showReview();else renderStep();
+}
+
+function emailValue(){return data.email==="Lainnya"?data.customEmail:data.email}
+function profileValue(){return data.profile==="Lainnya"?data.customProfile:data.profile}
+function createMessage(){
+ const devices=allDeviceData();
+ const deviceLines=devices.map((d,i)=>[
+  `▣ Tanggal Login: ${fmtDate(d.loginDate)}`,
+  `▣ Jam Login: ${d.loginTime||"-"} ${d.timezone||"-"}`,
+  `▣ ${data.accountType==="Semi Private"?`Device ke - ${Number(d.slot)||Number(data.deviceNumber)||i+1}`:"Device"}: ${d.device||"-"}`,
+  `▣ Profil: ${d.profile||"-"}`
+ ].join("\n")).join("\n");
+ return `> *KESALAHAN PADA SAAT MENGISI FORMAT BISA BERAKIBAT FATAL* ‼️
+> DI TUNGGU *MAKS 3 JAM*
+> GA DI ISI? \`KICK LANGSUNG\`‼️
+> *DILARANG KERAS MENAMBAH / MENGHUBUNGKAN PERANGKAT APAPUN TANPA IZIN.* KETAHUAN? \`DENDA\` ‼️
+> DATA PERANGKAT AKAN DICOCOKKAN DENGAN INFORMASI YANG KAMU ISI. JIKA TIDAK SESUAI, ADMIN DAPAT MEMINTA VERIFIKASI ULANG.
+> DIMOHON BACA SYARAT & KETENTUAN NETFLIX NYA YAA (BANYAKIN LITERASI, IZIIIN..)
+
+> \`SIMPAN FORMAT INI JANGAN SAMPE HILANG\` KARENA AKAN DIMINTA PADA SAAT KLAIM GARANSI / JIKA TERJADI KENDALA. *HILANG?* \`RESIKO TANGGUNG SENDIRI / TIDAK DILAYANI,\` KARENA TERMASUK KESALAHAN PEMBELI
+┏━━━━━━━━━━━━━┓
+   🎬 *FORMAT MONITORING*
+┗━━━━━━━━━━━━━┛
+▣ ID Order: ${data.cloudId||"-"}
+▣ Tanggal Order: ${fmtDate(data.orderDate)}
+▣ Tanggal habis: ${expiryText()}
+▣ No WA Kamu/Reseller: ${data.buyerWA||"-"}
+▣ No WA Buyer/Pembeli: ${data.buyerContactWA||"-"}
+${deviceLines}
+▣ Durasi: ${data.duration}
+▣ Jenis Akun: ${data.accountType}
+▣ Email Akun: ${emailValue()}
+━━━━━━━━━━━━━━━`;
+}
+
+const HISTORY_KEY = "razhNetflixMonitoringHistory_v1";
+const MAX_HISTORY_RECORDS = 200;
+let historyStorageIssue="";
+function getHistory(){
+ historyStorageIssue="";
+ try{
+  const raw=localStorage.getItem(HISTORY_KEY);
+  if(raw===null)return [];
+  const parsed=JSON.parse(raw);
+  if(!Array.isArray(parsed)){historyStorageIssue="Format penyimpanan riwayat tidak valid. Data asli dipertahankan dan tidak akan ditimpa.";return [];}
+  if(parsed.some(item=>!item||typeof item!=="object"||Array.isArray(item))){
+   historyStorageIssue="Sebagian entri riwayat rusak. Entri yang dapat dibaca tetap ditampilkan; penyimpanan baru dinonaktifkan agar data asli tidak tertimpa.";
+   return parsed.filter(item=>item&&typeof item==="object"&&!Array.isArray(item));
+  }
+  return parsed;
+ }catch(e){
+  historyStorageIssue="Riwayat tidak dapat dibaca dari penyimpanan browser. Data asli tidak dihapus atau ditimpa.";
+  return [];
+ }
+}
+function saveHistory(){
+ const records=getHistory();
+ if(historyStorageIssue){toast(historyStorageIssue,true);return false;}
+ const recordId=data.cloudId || `${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+ const devices=allDeviceData();
+ const record={
+  id:recordId,
+  orderId:data.cloudId||recordId,
+  savedAt:new Date().toISOString(),
+  accountType:data.accountType,duration:data.duration,email:emailValue(),
+  orderDate:data.orderDate,expiry:expiryText(),deviceNumber:data.accountType==="Semi Private"?Number(data.deviceNumber)||1:0,deviceCount:devices.length,
+  loginDate:devices[0]?.loginDate||"",loginTime:devices[0]?.loginTime||"",timezone:devices[0]?.timezone||"",timezoneId:devices[0]?.timezoneId||"",
+  device:devices[0]?.device||"",profile:devices[0]?.profile||"",devices,buyerWA:data.buyerWA||"",buyerContactWA:data.buyerContactWA||"",
+  message:message
+ };
+ const duplicateOrder=records.find(item=>String(item.orderId||item.cloudId||item.id||"")===String(recordId)&&String(item.id||"")!==String(recordId));
+ if(duplicateOrder){toast("ID Order terdeteksi duplikat. Riwayat lama tidak ditimpa; mulai ulang formulir untuk membuat ID baru.",true);return false;}
+ const existingIndex=records.findIndex(item=>String(item.id||"")===String(recordId)||String(item.orderId||"")===String(recordId));
+ if(existingIndex>=0)records.splice(existingIndex,1);
+ records.unshift(record);
+ try{
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(records.slice(0,MAX_HISTORY_RECORDS)));
+  historyStorageIssue="";
+ }catch(e){
+  historyStorageIssue="Riwayat gagal disimpan karena penyimpanan browser penuh atau tidak tersedia. Salin format dan ekspor data lama bila masih dapat dibaca.";
+  toast(historyStorageIssue,true);return false;
+ }
+ renderHistory();
+ return true;
+}
+function recordExpiryDate(r){
+ const d=dateObj(r?.orderDate);if(!d||!r?.duration)return null;
+ return addDurationToDate(d,r.duration);
+}
+function dateOnly(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function renderReminders(){
+ const host=$("reminderList");if(!host)return;
+ const records=getHistory();host.innerHTML="";
+ if(!records.length){host.innerHTML='<div class="hint">Belum ada paket tersimpan. Pengingat akan muncul setelah kamu menyelesaikan pengisian formulir.</div>';return}
+ const today=dateOnly(new Date());
+ const sorted=records.map(r=>{
+  const expiry=recordExpiryDate(r);
+  const days=expiry?Math.round((dateOnly(expiry)-today)/86400000):null;
+  return {r,expiry,days};
+ }).sort((a,b)=>(a.days??99999)-(b.days??99999));
+ sorted.forEach(({r,expiry,days})=>{
+  const item=document.createElement("div");item.className="reminder-item";
+  const head=document.createElement("div");head.className="reminder-head";
+  const left=document.createElement("div");
+  const title=document.createElement("strong");title.textContent=r.email||"Email tidak tersedia";
+  const meta=document.createElement("div");meta.className="reminder-date";meta.textContent=`${r.profile||"-"} · ${r.duration||"-"} · Habis: ${expiry?expiry.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):r.expiry||"-"}`;
+  left.append(title,meta);head.appendChild(left);item.appendChild(head);
+  const status=document.createElement("div");status.className="reminder-status";
+  if(days===null){status.textContent="Tanggal tidak tersedia"}
+  else if(days<0){status.classList.add("expired");status.textContent=`Sudah habis ${Math.abs(days)} hari lalu`}
+  else if(days===0){status.classList.add("today");status.textContent="Berakhir hari ini"}
+  else if(days<=recordWarningWindow(r)){status.classList.add("soon");status.textContent=`Segera habis · ${days} hari lagi`}
+  else{status.textContent=`Tersisa ${days} hari · Masih aktif`}
+  item.appendChild(status);
+  const actions=document.createElement("div");actions.className="reminder-actions";
+  const detail=document.createElement("button");detail.type="button";detail.className="btn reminder-detail-toggle";detail.textContent="⌄  Lihat Detail Pesanan";
+  const detailPanel=document.createElement("div");detailPanel.className="reminder-detail-panel";detailPanel.hidden=true;
+  const detailTitle=document.createElement("div");detailTitle.className="reminder-detail-title";detailTitle.textContent="RINCIAN PESANAN";
+  const grid=document.createElement("div");grid.className="reminder-detail-grid";
+  const savedDevices=recordDevices(r);
+  const deviceRows=savedDevices.flatMap((device,i)=>[
+   [`${device.label||`Perangkat ${i+1}`} · Tanggal login`,device.loginDate?fmtDate(device.loginDate):"-"],
+   [`${device.label||`Perangkat ${i+1}`} · Jam login`,device.loginTime?`${device.loginTime} ${device.timezone||device.timezoneId||""}`.trim():"-"],
+   [`${device.label||`Perangkat ${i+1}`} · Nama perangkat`,device.device||"-"],
+   [`${device.label||`Perangkat ${i+1}`} · Profil`,device.profile||"-"]
+  ]);
+  const detailRows=[
+   ["Jenis akun",r.accountType||"-"],["Durasi",r.duration||"-"],
+   ["Tanggal order",r.orderDate?fmtDate(r.orderDate):"-"],...deviceRows,
+   ["WhatsApp kamu / reseller",r.buyerWA||"-"],["WhatsApp buyer / pembeli",r.buyerContactWA||"-"],
+   ["Tanggal habis",expiry?fmtDateObj(expiry):r.expiry||"-"]
+  ];
+  detailRows.forEach(([label,value])=>{
+   const cell=document.createElement("div");cell.className="reminder-detail-cell";
+   const caption=document.createElement("span");caption.textContent=label;
+   const strong=document.createElement("strong");strong.textContent=value;
+   cell.append(caption,strong);grid.appendChild(cell);
+  });
+  const orderRow=document.createElement("div");orderRow.className="reminder-detail-order";
+  const orderCode=document.createElement("code");const orderId=String(r.orderId||r.cloudId||r.id||"-");orderCode.textContent=orderId;
+  const copyId=document.createElement("button");copyId.type="button";copyId.className="btn secondary";copyId.textContent="Salin ID";
+  copyId.addEventListener("click",async()=>{
+   try{await navigator.clipboard.writeText(orderId);(copyId.textContent="Tersalin ✓",toast("ID Order disalin"))}
+   catch(e){copyId.textContent="Pilih ID";const range=document.createRange();range.selectNodeContents(orderCode);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)}
+   setTimeout(()=>copyId.textContent="Salin ID",1800);
+  });
+  orderRow.append(orderCode,copyId);
+  detailPanel.append(detailTitle,grid,orderRow);
+  detail.addEventListener("click",()=>{
+   detailPanel.hidden=!detailPanel.hidden;
+   detail.textContent=detailPanel.hidden?"⌄  Lihat Detail Pesanan":"⌃  Tutup Detail Pesanan";
+  });
+  const renew=document.createElement("button");renew.type="button";renew.className="btn primary";renew.textContent="Ajukan Perpanjangan";
+  renew.addEventListener("click",()=>openRenewalFlow([r]));
+  const contact=document.createElement("button");contact.type="button";contact.className="btn secondary";contact.textContent="Hubungi Admin";
+  contact.addEventListener("click",()=>{
+   const msg=`Halo Admin RAZH, saya ingin bertanya tentang paket monitoring saya.\n\nID Order: ${orderId}\nEmail: ${r.email||"-"}\nProfil: ${r.profile||"-"}\nTanggal habis: ${expiry?fmtDateObj(expiry):r.expiry||"-"}\n\nMohon bantu cek. Terima kasih.`;
+   window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(msg)}`,"_blank","noopener");
+  });
+  actions.append(detail,renew,contact);item.append(actions,detailPanel);host.appendChild(item);
+ });
+}
+
+function renderHistory(){
+ renderReminders();
+ const list=$("historyList");if(!list)return;
+ const all=getHistory();
+ const storageNotice=$("historyStorageNotice");
+ if(storageNotice){storageNotice.hidden=!historyStorageIssue;storageNotice.textContent=historyStorageIssue;}
+ const q=($("historySearch")?.value||"").trim().toLowerCase();
+ const normalizeOrderSearch=value=>String(value||"").toLowerCase().replace(/^rzh[-\s]*/,"").replace(/[^a-z0-9]/g,"");
+ const qOrder=normalizeOrderSearch(q);
+ const typeFilter=$("historyTypeFilter")?.value||"all";
+ const sortMode=$("historySort")?.value||"newest";
+ const filtered=all.filter(r=>{
+  const orderId=r.orderId||r.cloudId||r.id||"";
+  const fields=[r.email,r.buyerWA,r.buyerContactWA,r.profile,r.orderDate,r.device,r.accountType,r.expiry,r.loginDate,r.loginTime,orderId];
+  const textMatch=fields.join(" ").toLowerCase().includes(q);
+  const idMatch=qOrder.length>0&&normalizeOrderSearch(orderId).includes(qOrder);
+  const statusMatch=historyStatusFilter==="all"||recordStatus(r)===historyStatusFilter;
+  const accountType=String(r.accountType||"").toLowerCase();
+  const typeMatch=typeFilter==="all"||accountType.includes(typeFilter.toLowerCase());
+  return statusMatch&&typeMatch&&(!q||textMatch||idMatch);
+ });
+ filtered.sort((a,b)=>{
+  if(sortMode==="oldest")return (Date.parse(a.savedAt)||0)-(Date.parse(b.savedAt)||0);
+  if(sortMode==="expiry-asc"||sortMode==="expiry-desc"){
+   const da=recordExpiryDate(a)?.getTime()??Number.MAX_SAFE_INTEGER;
+   const db=recordExpiryDate(b)?.getTime()??Number.MAX_SAFE_INTEGER;
+   return sortMode==="expiry-asc"?da-db:db-da;
+  }
+  if(sortMode==="email-asc")return String(a.email||"").localeCompare(String(b.email||""),"id");
+  return (Date.parse(b.savedAt)||0)-(Date.parse(a.savedAt)||0);
+ });
+ $("historyCount").textContent=all.length?`${filtered.length} dari ${all.length} riwayat ditemukan`:"Belum ada riwayat tersimpan.";
+ let activeCount=0,soonCount=0,expiredCount=0;
+ all.forEach(record=>{const status=recordStatus(record);if(status==="expired")expiredCount++;else if(status==="soon")soonCount++;else if(status==="active")activeCount++;});
+ if($("dashTotal"))$("dashTotal").textContent=all.length;
+ if($("dashActive"))$("dashActive").textContent=activeCount;
+ if($("dashSoon"))$("dashSoon").textContent=soonCount;
+ if($("dashExpired"))$("dashExpired").textContent=expiredCount;
+ document.querySelectorAll(".history-status-filter").forEach(button=>button.classList.toggle("active",button.dataset.statusFilter===historyStatusFilter));
+ const recentHost=$("dashboardRecentList");
+ if(recentHost){
+  recentHost.innerHTML="";
+  const recent=all.slice().sort((a,b)=>(Date.parse(b.savedAt)||0)-(Date.parse(a.savedAt)||0)).slice(0,3);
+  if(!recent.length){recentHost.innerHTML='<div class="hint">Belum ada riwayat monitoring.</div>';}
+  recent.forEach(record=>{
+   const row=document.createElement("div");row.className="dashboard-recent-row";
+   const left=document.createElement("div");const email=document.createElement("strong");email.textContent=record.email||"Email tidak tersedia";
+   const detail=document.createElement("small");detail.textContent=`${record.profile||"-"} · ${record.orderDate?fmtDate(record.orderDate):"-"}`;
+   left.append(email,detail);const id=document.createElement("span");id.className="dashboard-recent-id";id.textContent=record.orderId||record.cloudId||record.id||"ID tidak tersedia";
+   row.append(left,id);recentHost.appendChild(row);
+  });
+ }
+ list.innerHTML="";
+ if(!filtered.length){
+  const empty=document.createElement("div");empty.className="hint";empty.textContent=all.length?"Tidak ada riwayat yang cocok.":"Riwayat akan muncul setelah formulir selesai dibuat.";list.appendChild(empty);return;
+ }
+ filtered.forEach(r=>{
+  const card=document.createElement("div");card.className="history-item";
+  const top=document.createElement("div");top.className="history-item-top";
+  const title=document.createElement("strong");title.textContent=r.email||"Email tidak tersedia";
+  const date=document.createElement("span");date.className="history-meta";const savedAt=r.savedAt?new Date(r.savedAt):null;
+   date.textContent=savedAt&&!Number.isNaN(savedAt.getTime())?savedAt.toLocaleString("id-ID"):"Tanggal tidak tersedia";
+  top.append(title,date);card.appendChild(top);
+  const orderId=r.orderId||r.cloudId||r.id||"-";
+  const idLine=document.createElement("div");idLine.className="history-id-line";
+  const idBadge=document.createElement("code");idBadge.textContent=orderId;
+  const copyId=document.createElement("button");copyId.type="button";copyId.textContent="Salin ID";
+  copyId.addEventListener("click",async()=>{
+   try{if(!navigator.clipboard||!window.isSecureContext)throw new Error("Clipboard tidak tersedia");await navigator.clipboard.writeText(String(orderId));(copyId.textContent="Tersalin ✓",toast("ID Order disalin"));}
+   catch(e){const range=document.createRange();range.selectNodeContents(idBadge);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyId.textContent="Pilih ID";}
+   setTimeout(()=>copyId.textContent="Salin ID",1800);
+  });
+  idLine.append(idBadge,copyId);card.appendChild(idLine);
+  const meta=document.createElement("div");meta.className="history-meta";
+  meta.textContent=`${recordDeviceSummary(r)} · Order ${fmtDate(r.orderDate)} · Habis ${r.expiry||"-"} · Tersimpan lokal`;
+  card.appendChild(meta);
+  const detailBox=document.createElement("details");detailBox.className="history-record-details";
+  const detailSummary=document.createElement("summary");detailSummary.textContent="Lihat detail lengkap pesanan";
+  const detailGrid=document.createElement("div");detailGrid.className="reminder-detail-grid";
+  const historyDetailRows=[
+   ["ID Order",String(orderId)], ["Jenis akun",r.accountType||"-"], ["Email akun",r.email||"-"],
+   ["Durasi",r.duration||"-"], ["Tanggal order",r.orderDate?fmtDate(r.orderDate):"-"],
+   ["Tanggal habis",r.expiry||"-"], ["WhatsApp reseller",r.buyerWA||"-"], ["WhatsApp buyer",r.buyerContactWA||"-"]
+  ];
+  recordDevices(r).forEach((device,i)=>{
+   const label=device.label||`Perangkat ${i+1}`;
+   historyDetailRows.push([`${label} · Tanggal login`,device.loginDate?fmtDate(device.loginDate):"-"]);
+   historyDetailRows.push([`${label} · Jam login`,device.loginTime?`${device.loginTime} ${device.timezone||device.timezoneId||""}`.trim():"-"]);
+   historyDetailRows.push([`${label} · Zona waktu IANA`,device.timezoneId||"Tidak tersedia"]);
+   historyDetailRows.push([`${label} · Nama perangkat`,device.device||"-"]);
+   historyDetailRows.push([`${label} · Profil`,device.profile||"-"]);
+  });
+  historyDetailRows.forEach(([label,value])=>{
+   const cell=document.createElement("div");cell.className="reminder-detail-cell";
+   const caption=document.createElement("span");caption.textContent=label;
+   const valueNode=document.createElement("strong");valueNode.textContent=value;
+   cell.append(caption,valueNode);detailGrid.appendChild(cell);
+  });
+  detailBox.append(detailSummary,detailGrid);card.appendChild(detailBox);
+  const actions=document.createElement("div");actions.className="history-card-actions";
+  const copy=document.createElement("button");copy.className="btn secondary";copy.type="button";copy.textContent="Salin format";
+  copy.addEventListener("click",async()=>{
+   try{
+    if(!navigator.clipboard || !window.isSecureContext) throw new Error("Clipboard tidak tersedia");
+    await navigator.clipboard.writeText(buildMonitoringFormat(r));
+    copy.textContent="Tersalin ✓";toast("Format disalin");
+    setTimeout(()=>copy.textContent="Salin format",1800);
+   }catch(e){
+    // Jangan membuka tab about:blank. Tampilkan teks langsung di kartu riwayat.
+    let fallback=card.querySelector(".history-copy-fallback");
+    if(!fallback){
+     fallback=document.createElement("div");
+     fallback.className="history-copy-fallback";
+     fallback.style.cssText="margin-top:10px";
+     const tip=document.createElement("p");
+     tip.className="hint";
+     tip.textContent="Browser membatasi salin otomatis. Tekan lama teks di bawah, pilih Semua, lalu Salin.";
+     const area=document.createElement("textarea");
+     area.readOnly=true;
+     area.value=buildMonitoringFormat(r);
+     area.setAttribute("aria-label","Format monitoring untuk disalin");
+     area.style.cssText="width:100%;min-height:210px;padding:11px;border:1px solid #ccc;border-radius:10px;font:12px/1.55 monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text";
+     fallback.append(tip,area);
+     card.appendChild(fallback);
+    }
+    const area=fallback.querySelector("textarea");
+    area.focus();area.select();area.setSelectionRange(0,area.value.length);
+    fallback.scrollIntoView({behavior:"smooth",block:"center"});
+    copy.textContent="Teks siap disalin";
+   }
+  });
+  const remove=document.createElement("button");remove.className="btn secondary";remove.type="button";remove.textContent="Hapus";
+  remove.addEventListener("click",()=>{if(confirm("Hapus riwayat ini dari perangkat ini?")){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(getHistory().filter(x=>x.id!==r.id)));renderHistory()}catch(e){toast("Riwayat tidak dapat dihapus karena penyimpanan browser tidak tersedia.")}}});
+  actions.append(copy,remove);card.appendChild(actions);list.appendChild(card);
+ });
+}
+function updateLiveClock(){
+ const now=new Date();
+ $("clockTime").textContent=now.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ $("clockDate").textContent=now.toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+}
+$("historySearch").addEventListener("input",renderHistory);
+$("historyTypeFilter").addEventListener("change",renderHistory);
+$("historySort").addEventListener("change",renderHistory);
+$("clearHistorySearch").addEventListener("click",()=>{$("historySearch").value="";renderHistory();$("historySearch").focus()});
+
+
+function exportHistoryBackup(){
+ const records=getHistory();
+ if(historyStorageIssue){toast(historyStorageIssue,true);return;}
+ const payload={format:"razh-monitoring-backup",version:1,exportedAt:new Date().toISOString(),history:records};
+ try{
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);const link=document.createElement("a");
+  link.href=url;link.download=`razh-monitoring-backup-${todayISO()}.json`;
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast(`Cadangan JSON berhasil dibuat (${records.length} riwayat).`);
+ }catch(e){toast("Cadangan tidak dapat dibuat di browser ini.",true);}
+}
+function validateBackupRecords(records){
+ if(!Array.isArray(records))return {ok:false,error:"Struktur cadangan tidak berisi daftar riwayat."};
+ if(records.length>MAX_HISTORY_RECORDS)return {ok:false,error:`Cadangan berisi lebih dari ${MAX_HISTORY_RECORDS} riwayat. Ekspor file ini perlu dibagi terlebih dahulu.`};
+ const keys=new Set();
+ for(let i=0;i<records.length;i++){
+  const item=records[i];
+  if(!item||typeof item!=="object"||Array.isArray(item))return {ok:false,error:`Entri ke-${i+1} bukan objek riwayat yang valid.`};
+  const key=String(item.orderId||item.cloudId||item.id||"").trim();
+  if(!key||key.length>180)return {ok:false,error:`Entri ke-${i+1} tidak memiliki ID Order yang valid.`};
+  if(keys.has(key))return {ok:false,error:`ID Order duplikat ditemukan di file cadangan: ${key}`};
+  keys.add(key);
+  if(item.devices!==undefined&&!Array.isArray(item.devices))return {ok:false,error:`Data perangkat pada entri ${key} tidak valid.`};
+ }
+ return {ok:true,keys};
+}
+async function importHistoryBackup(file){
+ if(!file)return;
+ const current=getHistory();
+ if(historyStorageIssue){toast(historyStorageIssue,true);return;}
+ try{
+  const textContent=await file.text();const parsed=JSON.parse(textContent);
+  const incoming=Array.isArray(parsed)?parsed:parsed?.history;
+  const validation=validateBackupRecords(incoming);
+  if(!validation.ok){toast(validation.error,true);return;}
+  const existingKeys=new Set(current.map(r=>String(r.orderId||r.cloudId||r.id||"")));
+  const additions=incoming.filter(r=>!existingKeys.has(String(r.orderId||r.cloudId||r.id||"")));
+  const merged=[...current,...additions].sort((a,b)=>(Date.parse(b.savedAt)||0)-(Date.parse(a.savedAt)||0));
+  if(merged.length>MAX_HISTORY_RECORDS){toast(`Impor dibatalkan: hasil gabungan melebihi batas ${MAX_HISTORY_RECORDS} riwayat. Ekspor lalu arsipkan data lama terlebih dahulu.`,true);return;}
+  if(!additions.length){toast("Tidak ada riwayat baru. Semua ID Order di cadangan sudah ada.");return;}
+  if(!confirm(`Ditemukan ${additions.length} riwayat baru. Riwayat lokal tidak akan ditimpa; lanjutkan menggabungkan cadangan?`))return;
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(merged));
+  historyStorageIssue="";renderHistory();toast(`${additions.length} riwayat berhasil dipulihkan.`);
+ }catch(e){toast("File cadangan tidak dapat dibaca atau penyimpanan browser gagal. Riwayat lokal tidak diubah.",true);}
+}
+$("exportHistoryBtn").addEventListener("click",exportHistoryBackup);
+$("importHistoryBtn").addEventListener("click",()=>$("historyImportInput").click());
+$("historyImportInput").addEventListener("change",async e=>{const file=e.target.files?.[0];await importHistoryBackup(file);e.target.value="";});
+
+const EXPIRY_ALERT_READ_KEY = "razhExpiryAlertReadSignature_v2";
+let currentExpiryAlertSignature = "";
+function closeExpiryAlertForSession(){
+ const overlay=$("expiryAlertOverlay");
+ if(overlay){overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true")}
+}
+function hideExpiryAlertForOneHour(){
+ // Simpan status dibaca untuk daftar pengingat saat ini. Daftar baru/perubahan hari akan memicu pengingat baru.
+ if(currentExpiryAlertSignature){
+  try{localStorage.setItem(EXPIRY_ALERT_READ_KEY,JSON.stringify({
+    signature:currentExpiryAlertSignature,
+    readAt:Date.now()
+   }))}catch(e){
+   console.warn("Status baca pengingat tidak dapat disimpan di browser:",e);
+  }
+ }
+ closeExpiryAlertForSession();
+}
+function showExpiryAlertIfNeeded(forceOpen=false){
+ const overlay=$("expiryAlertOverlay"),itemsHost=$("expiryAlertItems");
+ if(!overlay||!itemsHost)return;
+ const today=dateOnly(new Date());
+ const due=getHistory().map(r=>({r,expiry:recordExpiryDate(r)}))
+  .filter(x=>x.expiry)
+  .map(x=>({...x,days:Math.round((dateOnly(x.expiry)-today)/86400000)}))
+  .filter(x=>x.days<0||x.days<=recordWarningWindow(x.r));
+ if(!due.length){
+  currentExpiryAlertSignature="";
+  return;
+ }
+ due.sort((a,b)=>a.days-b.days);
+ // Signature berubah jika ada akun baru/berubah atau status hari masa aktif berubah.
+ currentExpiryAlertSignature=due.map(x=>`${String(x.r.id||"")}:${x.expiry.getFullYear()}-${x.expiry.getMonth()+1}-${x.expiry.getDate()}:${x.days}`).join("|");
+ let readState=null;
+ try{
+  const saved=localStorage.getItem(EXPIRY_ALERT_READ_KEY);
+  readState=saved?JSON.parse(saved):null;
+ }catch(e){}
+ const oneHour=60*60*1000;
+ const alreadyRead=readState &&
+  readState.signature===currentExpiryAlertSignature &&
+  Number.isFinite(readState.readAt) &&
+  Date.now()-readState.readAt<oneHour;
+ if(!forceOpen && alreadyRead)return;
+ itemsHost.innerHTML="";
+ due.forEach(({r,expiry,days})=>{
+  const card=document.createElement("div");card.className="expiry-alert-item";
+  const title=document.createElement("strong");title.textContent=r.email||"Email akun tidak tersedia";
+  const meta=document.createElement("div");meta.className="expiry-alert-meta";meta.textContent=`${r.profile||"Profil tidak disebutkan"} · ${r.duration||"Paket"} · Berakhir ${expiry.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}`;
+  const status=document.createElement("div");status.className="expiry-alert-status";
+  status.textContent=days<0?`SUDAH BERAKHIR ${Math.abs(days)} HARI LALU`:days===0?"HARI TERAKHIR · H-0":`TERSISA ${days} HARI · H-${days}`;
+  card.append(title,meta,status);itemsHost.appendChild(card);
+ });
+ $("expiryAlertLead").textContent=due.length===1?"Masa aktif salah satu paket kamu hampir habis.":`${due.length} paket kamu perlu diperhatikan masa aktifnya.`;
+ $("expiryAlertTitle").textContent=due.some(x=>x.days<0)?"Ada Paket yang Sudah Berakhir!":"Masa Aktif Segera Berakhir!";
+ $("expiryAlertRenew").onclick=()=>{closeExpiryAlertForSession();openRenewalFlow(due.map(x=>x.r));};
+ overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
+};
+$("expiryAlertClose")?.addEventListener("click",closeExpiryAlertForSession);
+$("expiryAlertRead")?.addEventListener("click",hideExpiryAlertForOneHour);
+$("openExpiryAlertBtn")?.addEventListener("click",()=>showExpiryAlertIfNeeded(true));
+$("expiryAlertOverlay")?.addEventListener("click",e=>{if(e.target.id==="expiryAlertOverlay")closeExpiryAlertForSession()});
+
+
+// RAZH renewal checkout: one account per transaction, manual admin approval.
+const RENEWAL_PRICES={
+ "Sharing":[["1 Hari",2500,"1P2U"],["2 Hari",4500,"1P2U"],["3 Hari",5500,"1P2U"],["5 Hari",7000,"1P2U"],["7 Hari",8000,"1P2U"],["1 Bulan",15000,"1P2U"]],
+ "Semi Private":[["7 Hari",12000,"Semi Private"],["1 Bulan",29000,"Semi Private"]]
+};
+let renewalAccount=null,renewalPackage=null,renewalNewExpiry=null;
+function rupiah(n){return "Rp"+Number(n).toLocaleString("id-ID")}
+function addRenewalDuration(start,duration){
+ const result=addDurationToDate(start,duration);
+ if(!result)throw new Error("Durasi perpanjangan tidak valid.");
+ return result;
+}
+function fmtDateObj(d){return d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}
+function recordAccountType(r){return String(r.accountType||"").toLowerCase().includes("semi")?"Semi Private":"Sharing"}
+function openRenewalFlow(records){
+ const overlay=$("renewalOverlay"),host=$("renewalAccountCards");if(!overlay)return;
+ const all=getHistory();const ids=new Set((records||[]).map(r=>r.id));
+ const unique=all.filter(r=>ids.has(r.id));
+ if(!unique.length){toast("Belum ada data akun tersimpan untuk diperpanjang.");return}
+ host.innerHTML="";renewalAccount=null;renewalPackage=null;
+ unique.forEach((r,i)=>{
+  const exp=recordExpiryDate(r),today=dateOnly(new Date());
+  const days=exp?Math.round((dateOnly(exp)-today)/86400000):null;
+  const card=document.createElement("button");card.type="button";card.className="renewal-account-card";
+  const top=document.createElement("div");top.className="renewal-account-card-top";
+  const left=document.createElement("div");
+  const email=document.createElement("div");email.className="account-email";email.textContent=r.email||"Email tidak tersedia";
+  const id=document.createElement("div");id.className="account-id";
+  id.textContent=`ID Order: ${r.orderId||r.cloudId||r.id||"-"}`;
+  left.append(email,id);const tag=document.createElement("span");tag.className="reminder-tag";tag.textContent=days===null?"Tanggal tidak tersedia":days<0?`Berakhir ${Math.abs(days)} hari lalu`:days===0?"H-0":`H-${days}`;top.append(left,tag);
+  const meta=document.createElement("div");meta.className="account-meta";meta.textContent=`Jenis akun: ${recordAccountType(r)} · Profil: ${r.profile||"-"} · Perangkat: ${r.device||"Tidak disebutkan"} · Tanggal order: ${r.orderDate?fmtDate(r.orderDate):"-"}`;
+  const expiry=document.createElement("div");expiry.className="account-expiry";expiry.textContent=`Tanggal berakhir: ${exp?fmtDateObj(exp):r.expiry||"Tidak tersedia"}`;
+  const action=document.createElement("span");action.className="account-select-label";action.textContent="Pilih akun ini";
+  card.append(top,meta,expiry,action);
+  card.addEventListener("click",()=>{renewalAccount=r;renewalPackage=null;host.querySelectorAll(".renewal-account-card").forEach(x=>{x.classList.remove("selected");x.querySelector(".account-select-label").textContent="Pilih akun ini"});card.classList.add("selected");action.textContent="Akun dipilih ✓";$("renewalAccountNext").disabled=false});
+  host.appendChild(card);
+ });
+ $("renewalPackages").innerHTML="";$("renewalTotal").textContent="Pilih paket terlebih dahulu";
+ $("renewalAccountNext").disabled=true;$("renewalPackageNext").disabled=true;showRenewalStep(1);overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
+}
+function showRenewalStep(step){
+ const ids=["renewalStepAccount","renewalStepPackage","renewalStepCheckout"];
+ ids.forEach((id,i)=>{const el=$(id);if(!el)return;el.hidden=(i+1)!==step;el.style.display=(i+1)===step?"block":"none"});
+ [1,2,3].forEach(i=>$("renewalProgress"+i)?.classList.toggle("active",i<=step));
+ $("renewalOverlay").querySelector(".renewal-dialog").scrollTop=0;
+}
+function renderRenewalAccount(){
+ const r=renewalAccount;if(!r)return;renewalPackage=null;
+ const exp=recordExpiryDate(r),info=$("renewalSelectedAccount");
+ const rows=[["ID Order",r.orderId||r.cloudId||r.id||"-"],["Email akun",r.email||"-"],["Jenis akun",recordAccountType(r)],["Profil",r.profile||"-"],["Perangkat",r.device||"-"],["Tanggal order",r.orderDate?fmtDate(r.orderDate):"-"],["Tanggal kedaluwarsa",exp?fmtDateObj(exp):r.expiry||"-"]];
+ info.innerHTML=rows.map(([a])=>`<div class="rrow"><span>${a}</span><strong></strong></div>`).join("");
+ info.querySelectorAll("strong").forEach((el,i)=>el.textContent=rows[i][1]);
+ $("renewalPackageSubtitle").textContent="Jenis akun: "+recordAccountType(r)+" · Hanya paket yang sesuai akun ini ditampilkan.";
+ const host=$("renewalPackages");host.innerHTML="";
+ RENEWAL_PRICES[recordAccountType(r)].forEach(([name,price,detail])=>{
+  const b=document.createElement("button");b.type="button";b.className="renewal-package";
+  b.innerHTML=`<strong>${name}</strong><div class="renewal-package-price">${rupiah(price)}</div><small>${detail}</small>`;
+  b.addEventListener("click",()=>{renewalPackage={name,price,detail};host.querySelectorAll("button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");$("renewalTotal").textContent="Total pembayaran: "+rupiah(price);$("renewalPackageNext").disabled=false});
+  host.appendChild(b);
+ });
+ $("renewalTotal").textContent="Pilih paket terlebih dahulu";$("renewalPackageNext").disabled=true;
+}
+$("renewalAccountNext").onclick=()=>{if(!renewalAccount)return;renderRenewalAccount();showRenewalStep(2)};
+$("renewalPackageBack").onclick=()=>showRenewalStep(1);
+$("renewalPackageNext").onclick=()=>{if(!renewalAccount||!renewalPackage)return;openRenewalCheckout();showRenewalStep(3)};
+function renewalDates(){const exp=recordExpiryDate(renewalAccount);const today=dateOnly(new Date());const start=exp&&dateOnly(exp)>=today?dateOnly(exp):today;return {old:exp,start,newExpiry:addRenewalDuration(start,renewalPackage.name)}}
+function openRenewalCheckout(){
+ if(!renewalAccount||!renewalPackage)return;
+ const d=renewalDates();renewalNewExpiry=d.newExpiry;
+ const rows=[
+  ["ID Order",renewalAccount.orderId||renewalAccount.cloudId||renewalAccount.id||"-"],
+  ["Email akun",renewalAccount.email||"-"],
+  ["Jenis akun",recordAccountType(renewalAccount)],
+  ["Profil",renewalAccount.profile||"-"],
+  ["Perangkat",renewalAccount.device||"-"],
+  ["Tanggal order",renewalAccount.orderDate?fmtDate(renewalAccount.orderDate):"-"],
+  ["Paket perpanjangan",renewalPackage.name],
+  ["Harga",rupiah(renewalPackage.price)],
+  ["Kedaluwarsa lama",d.old?fmtDateObj(d.old):"Tidak tersedia"],
+  ["Mulai perhitungan",fmtDateObj(d.start)],
+  ["Kedaluwarsa baru",fmtDateObj(d.newExpiry)]
+ ];
+ $("renewalConfirmInfo").innerHTML=rows.map(([a,b])=>`<div class="rrow"><span>${a}</span><strong></strong></div>`).join("");
+ $("renewalConfirmInfo").querySelectorAll("strong").forEach((el,i)=>el.textContent=rows[i][1]);
+ $("renewalPayAmount").textContent=rupiah(renewalPackage.price);
+ showRenewalStep(3);
+}
+$("renewalCheckoutBack").onclick=()=>showRenewalStep(2);
+$("renewalSendAdmin").onclick=()=>{const r=renewalAccount,d=renewalDates();const text=`Halo Admin RAZH! Saya ingin mengajukan perpanjangan akun.\n\nDATA AKUN\nID Order: ${r.orderId||r.cloudId||r.id||"-"}\nEmail: ${r.email||"-"}\nJenis akun: ${r.accountType||"-"}\nDurasi sebelumnya: ${r.duration||"-"}\nTanggal order: ${fmtDate(r.orderDate)}\nTanggal login: ${fmtDate(r.loginDate)}\nJam login: ${r.loginTime||"-"} ${r.timezone||""}\nPerangkat: ${r.device||"-"}\nProfil: ${r.profile||"-"}\nWhatsApp pembeli: ${r.buyerWA||"-"}\n\nPENGAJUAN PERPANJANGAN\nPaket: ${renewalPackage.name}\nHarga: ${rupiah(renewalPackage.price)}\nKedaluwarsa lama: ${d.old?fmtDateObj(d.old):"-"}\nKedaluwarsa baru jika disetujui: ${fmtDateObj(d.newExpiry)}\n\nSaya akan melampirkan screenshot bukti pembayaran pada chat ini. Mohon periksa pembayaran dan konfirmasi sebelum masa aktif diperbarui. Terima kasih.`;window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(text)}`,"_blank","noopener")};
+
+const qrisImage=$("renewalQrisImage");
+if(qrisImage)qrisImage.addEventListener("error",()=>{
+ const note=document.createElement("div");note.className="renewal-note";
+ note.textContent="Gambar QRIS tidak ditemukan. Hubungi admin untuk meminta kode QRIS resmi sebelum membayar.";
+ qrisImage.replaceWith(note);
+});
+
+ $("renewalClose").onclick=()=>{$("renewalOverlay").classList.remove("show");$("renewalOverlay").setAttribute("aria-hidden","true")};
+$("renewalOverlay").addEventListener("click",e=>{if(e.target.id==="renewalOverlay")$("renewalClose").click()});
+
+updateLiveClock();setInterval(updateLiveClock,1000);
+renderHistory();setTimeout(()=>showExpiryAlertIfNeeded(),1600);setInterval(renderReminders,60000);
+
+// Sistem pengingat lama yang membuat popup kedua di bawah halaman telah dihapus.
+
+function showReview(){
+ setPageHeading("Periksa data kamu", "Pastikan informasi sudah benar sebelum dikirim ke admin.");
+ $("wizard").classList.add("hidden");$("review").classList.remove("hidden");
+ $("progressLabel").textContent="PENGECEKAN DATA";$("progressCount").textContent="Selesai";$("progressBar").style.width="100%";
+ const summary=[
+  ["ID ORDER",data.cloudId||"-","order-id wide"],
+  ["JENIS AKUN",data.accountType,""],
+  ["DURASI",data.duration,""],
+  ["EMAIL AKUN",emailValue(),"wide"],
+  ["TANGGAL ORDER",fmtDate(data.orderDate),""],
+  ["TANGGAL HABIS",expiryText(),""]
+ ];
+ let markup='<div class="review-block-title"><h3>Ringkasan pesanan</h3><small>Informasi utama</small></div><div class="review-summary">';
+ markup+=summary.map(([label,value,cls])=>`<div class="review-summary-item ${cls}"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value||"-")}</strong></div>`).join("");
+ markup+='</div><div class="review-block-title"><h3>Informasi perangkat</h3><small>Periksa setiap detail</small></div>';
+ allDeviceData().forEach((d,i)=>{
+  const title=data.accountType==="Semi Private"?`Perangkat ke-${Number(data.deviceNumber)||1}`:"Data perangkat Sharing";
+  const rows=[
+   ["Tanggal login",fmtDate(d.loginDate)],
+   ["Jam login",`${d.loginTime||"-"} ${d.timezone||""}`.trim()],
+   ["Nama perangkat",d.device],
+   ["Profil",d.profile]
+  ];
+  markup+=`<section class="review-device-card"><div class="review-device-head"><span class="review-device-icon" aria-hidden="true">▣</span><div><strong>${escapeHTML(title)}</strong><small>${data.accountType==="Semi Private"?"Data login Semi Private":"Data login akun Sharing"}</small></div></div><div class="review-device-body">`;
+  markup+=rows.map(([label,value])=>`<div class="review-detail-row"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value||"-")}</strong></div>`).join("");
+  markup+='</div></section>';
+ });
+ markup+=`<div class="review-block-title"><h3>Kontak WhatsApp</h3><small>Keduanya opsional</small></div>`;
+ markup+=`<div class="review-contact-line"><span>WhatsApp kamu / reseller</span><strong>${escapeHTML(data.buyerWA||"Tidak diisi")}</strong></div>`;
+ markup+=`<div class="review-contact-line"><span>WhatsApp buyer / pembeli</span><strong>${escapeHTML(data.buyerContactWA||"Tidak diisi")}</strong></div>`;
+ $("reviewList").innerHTML=markup;
+ message=createMessage();$("messagePreview").textContent=message;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  window.scrollTo({top:Math.max(0,document.documentElement.scrollHeight-window.innerHeight),behavior:"smooth"});
+ }));
+ const saved=saveHistory();
+ const saveNotice=$("historySaveNotice");
+ if(saveNotice){
+  saveNotice.textContent=saved?"✓ Riwayat berhasil disimpan di browser/perangkat ini. Pastikan mengirim format melalui WhatsApp Admin agar admin menerima data.":"⚠ Riwayat belum berhasil disimpan. Salin format sekarang dan jangan tutup halaman sebelum membuat cadangan.";
+  saveNotice.style.background=saved?"#fff8e6":"#fff1f1";
+  saveNotice.style.color=saved?"#7a5200":"#a4262c";
+ }
+
+}
+
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setPageHeading(title,subtitle){
+ $("pageTitle").textContent=title;
+ $("pageSubtitle").textContent=subtitle;
+ const onHome = title === "Pantau masa aktif paket" || title === "Pantau masa aktif Netflix";
+ $("globalBackWrap").classList.toggle("hidden", onHome||!$("homeDashboard").classList.contains("hidden"));
+}
+setDashboardTab("home",false);
+document.querySelectorAll(".bottom-nav-item").forEach(btn=>btn.addEventListener("click",()=>{
+ if(btn.dataset.tab==="monitoring"){historyStatusFilter="all";if($("historySearch"))$("historySearch").value="";if($("historyTypeFilter"))$("historyTypeFilter").value="all";if($("historySort"))$("historySort").value="newest";renderHistory();}
+ setDashboardTab(btn.dataset.tab);
+}));
+document.querySelectorAll(".history-status-filter").forEach(btn=>btn.addEventListener("click",()=>{
+ historyStatusFilter=btn.dataset.statusFilter||"all";renderHistory();
+}));
+$("dashCreateBtn").addEventListener("click",()=>$("createMonitoringBtn").click());
+$("dashHistoryBtn").addEventListener("click",()=>{historyStatusFilter="all";renderHistory();setDashboardTab("monitoring");});
+$("dashboardSeeAllBtn").addEventListener("click",()=>{historyStatusFilter="all";renderHistory();setDashboardTab("monitoring");});
+$("moreReminderBtn").addEventListener("click",()=>setDashboardTab("reminder"));
+function openGuideCenter(){
+ $("homeDashboard").classList.add("hidden");
+ $("guideCenter").classList.remove("hidden");
+ $("bottomNav").classList.add("hidden");
+ $("globalBackWrap").classList.add("hidden");
+ $("pageTitle").textContent="Pusat Bantuan";
+ $("pageSubtitle").textContent="Panduan fitur dan solusi kendala RAZH Monitoring.";
+ $("guideSearch").value="";
+ filterGuideTopics();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function closeGuideCenter(){
+ $("guideCenter").classList.add("hidden");
+ $("homeDashboard").classList.remove("hidden");
+ $("bottomNav").classList.remove("hidden");
+ setDashboardTab("more");
+}
+function filterGuideTopics(){
+ const q=($("guideSearch").value||"").trim().toLowerCase();let count=0;
+ document.querySelectorAll(".guide-topic").forEach(topic=>{
+  const match=!q||topic.textContent.toLowerCase().includes(q);
+  topic.classList.toggle("hidden",!match);if(match)count++;
+  if(q&&match)topic.open=true;else if(!q)topic.open=false;
+ });
+ $("guideNoResults").classList.toggle("hidden",count>0);
+ $("guideCount").textContent=count+" topik";
+}
+$("moreGuideBtn").addEventListener("click",openGuideCenter);
+$("guideBackBtn").addEventListener("click",closeGuideCenter);
+$("guideSearch").addEventListener("input",filterGuideTopics);
+$("guideSearchClear").addEventListener("click",()=>{$("guideSearch").value="";filterGuideTopics();$("guideSearch").focus();});
+document.querySelectorAll("[data-guide-open]").forEach(btn=>btn.addEventListener("click",()=>{
+ const topic=document.querySelector('.guide-topic[data-topic="'+btn.dataset.guideOpen+'"]');
+ if(topic){topic.open=true;topic.scrollIntoView({behavior:"smooth",block:"start"});}
+}));
+$("guideStartForm").addEventListener("click",()=>{$("guideCenter").classList.add("hidden");$("bottomNav").classList.add("hidden");$("createMonitoringBtn").click();});
+$("guideContactAdmin").addEventListener("click",()=>{const msg="Halo Admin RAZH, saya membutuhkan bantuan penggunaan RAZH Monitoring.";window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(msg)}`,"_blank","noopener");});
+$("moreTermsBtn").addEventListener("click",()=>$("createMonitoringBtn").click());
+$("moreAdminBtn").addEventListener("click",()=>{const msg="Halo Admin RAZH, saya ingin bertanya mengenai layanan monitoring.";window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(msg)}`,"_blank","noopener");});
+$("globalBackBtn").addEventListener("click",()=>{
+ $("intro").classList.add("hidden");
+ $("wizard").classList.add("hidden");
+ $("review").classList.add("hidden");
+ $("progressWrap").classList.add("hidden");
+ $("homeDashboard").classList.remove("hidden");
+ showDashboard();
+ $("introError").style.display="none";
+ $("errorBox").style.display="none";
+ $("sendError").style.display="none";
+ index = 0;
+ setPageHeading("Pantau masa aktif paket", "Layanan monitoring independen milik seller untuk mencatat pesanan dan memantau masa aktif paket.");
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+$("createMonitoringBtn").addEventListener("click",()=>{
+ data.accountType="";data.deviceNumber="";data.duration="";data.customDurationDays="";data.email="";data.customEmail="";
+ data.orderDate=todayISO();data.loginDate=todayISO();data.loginTime="";
+ data.loginTimezone=initialTimezone;data.customTimezone=initialCustomTimezone;data.device="";
+ data.profile="";data.customProfile="";data.buyerWA="";data.buyerContactWA="";
+ [1,2].forEach(n=>["loginDate","loginTime","loginTimezone","customTimezone","device","profile","customProfile"].forEach(k=>{data[k+n]=k==="loginDate"?todayISO():k==="loginTimezone"?initialTimezone:""}));
+ data.cloudId = generateOrderId();
+ index=0;lastAdvanceAt=0;
+ $("agreeIntro").checked=false;
+ $("homeDashboard").classList.add("hidden");
+ hideDashboardNavigation();
+ $("intro").classList.remove("hidden");
+ setPageHeading("Sebelum mulai", "Baca keterangan dan ketentuan pengisian data terlebih dahulu.");
+ // Setelah halaman persetujuan tampil, arahkan pengguna ke bagian paling bawah
+ // agar checkbox dan tombol "Saya Mengerti, Mulai Isi Form" langsung terlihat.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  window.scrollTo({
+   top:Math.max(0,document.documentElement.scrollHeight-window.innerHeight),
+   behavior:"smooth"
+  });
+ }));
+});
+$("introHomeBtn").addEventListener("click",()=>{
+ $("intro").classList.add("hidden");
+ $("wizard").classList.add("hidden");
+ $("review").classList.add("hidden");
+ $("progressWrap").classList.add("hidden");
+ $("homeDashboard").classList.remove("hidden");
+ showDashboard();
+ $("introError").style.display="none";
+ setPageHeading("Pantau masa aktif paket", "Layanan monitoring independen milik seller untuk mencatat pesanan dan memantau masa aktif paket.");
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+$("startBtn").addEventListener("click",()=>{
+ if(!$("agreeIntro").checked){
+  $("introError").textContent="Centang persetujuan setelah membaca keterangan untuk melanjutkan.";
+  $("introError").style.display="block";
+  return;
+ }
+ $("intro").classList.add("hidden");
+ $("homeDashboard").classList.add("hidden");
+ hideDashboardNavigation();
+ setPageHeading("Isi data monitoring", "Isi satu per satu. Setelah semua lengkap, periksa kembali sebelum mengirim ke admin.");
+ $("progressWrap").classList.remove("hidden");
+ $("wizard").classList.remove("hidden");
+ renderStep();
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+$("nextBtn").addEventListener("click",advance);
+$("backBtn").addEventListener("click",()=>{if(index>0){index--;lastAdvanceAt=0;renderStep()}});
+$("editBtn").addEventListener("click",()=>{setPageHeading("Isi data monitoring", "Periksa dan ubah data yang diperlukan.");$("review").classList.add("hidden");$("wizard").classList.remove("hidden");index=0;renderStep()});
+$("copyBtn").addEventListener("click",async()=>{
+ const btn=$("copyBtn"),manual=$("manualCopyWrap"),textArea=$("manualCopyText");
+ try{
+  if(navigator.clipboard && window.isSecureContext){
+   await navigator.clipboard.writeText(message);
+   btn.textContent="Berhasil disalin ✓";toast("Format disalin");
+   manual.classList.add("hidden");
+   setTimeout(()=>btn.textContent="Salin format",1800);
+   return;
+  }
+  throw new Error("Clipboard API tidak tersedia");
+ }catch(e){
+  // Fallback yang ramah Android: tampilkan textarea yang bisa dipilih secara manual.
+  textArea.value=message;
+  manual.classList.remove("hidden");
+  textArea.focus();
+  textArea.select();
+  textArea.setSelectionRange(0,textArea.value.length);
+  btn.textContent="Pilih teks di bawah";
+  $("sendError").textContent="Salin otomatis dibatasi oleh browser. Teks sudah disiapkan di kolom bawah—tekan lama, pilih semua, lalu Salin.";
+  $("sendError").style.display="block";
+  manual.scrollIntoView({behavior:"smooth",block:"center"});
+ }
+});
+$("sendBtn").addEventListener("click",()=>{
+ const err=$("sendError");err.style.display="none";
+ if(!ADMIN_WHATSAPP||ADMIN_WHATSAPP.includes("GANTI")){
+  err.textContent="Nomor WhatsApp admin belum dipasang oleh seller. Kamu masih bisa menyalin format di bawah ini dan mengirimkannya secara manual.";err.style.display="block";return;
+ }
+ const number=ADMIN_WHATSAPP.replace(/\D/g,"");
+ window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`,"_blank","noopener");
+});
+// Form dimulai setelah buyer membaca dan menyetujui keterangan awal.
+</script>
+
+
+
+
+<script>
+(function(){
+ const splash=document.getElementById('razhSplash');
+ if(!splash) return;
+ const reduceMotion=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const logoDuration=1300;
+ const exitDuration=350;
+ window.setTimeout(()=>{
+  splash.classList.add('razh-leave');
+  window.setTimeout(()=>{
+   splash.remove();
+   document.body.classList.add('razh-enter');
+  },reduceMotion?0:exitDuration);
+ },reduceMotion?0:logoDuration);
+})();
+</script>
+
+<div id="toastHost" aria-live="polite"></div>
+<script>
+function toast(msg,err){const h=document.getElementById("toastHost");if(!h){return}const t=document.createElement("div");t.className="toast"+(err?" err":"");t.textContent=msg;h.appendChild(t);setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),320)},2600)}
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const a=document.getElementById("expiryAlertOverlay"),r=document.getElementById("renewalOverlay");if(r&&r.classList.contains("show"))document.getElementById("renewalClose").click();else if(a&&a.classList.contains("show"))document.getElementById("expiryAlertClose").click()});
+window.addEventListener("offline",()=>toast("Koneksi terputus. Data tetap aman di perangkat ini.",true));window.addEventListener("online",()=>toast("Koneksi kembali tersambung"));
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)["dashTotal","dashActive","dashSoon","dashExpired"].forEach(id=>{const el=document.getElementById(id);if(!el)return;let cur=Number(el.textContent)||0,busy=false;new MutationObserver(()=>{if(busy)return;const to=Number(el.textContent);if(to===cur||!Number.isFinite(to))return;busy=true;const from=cur,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/600);el.textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f);else{cur=to;busy=false}})(t0)}).observe(el,{childList:true,characterData:true,subtree:true})});
+</script>
+</body>
+</html>
